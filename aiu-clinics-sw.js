@@ -2,7 +2,7 @@
    HTML: network-first with the HTTP cache bypassed, so a new upload always wins.
    Other same-origin GET (icons): cache-first, then network + cache.
    Cross-origin requests (the shared-store backend) are never intercepted. */
-const CACHE = 'aiu-clinics-v10';
+const CACHE = 'aiu-clinics-v11';
 const APP = './aiu-clinics-12-305d3f5f.html';
 const ASSETS = [APP, './icon-192.png', './icon-512.png'];
 

@@ -300,5 +300,316 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
   setTimeout(sweep,800); setTimeout(sweep,2500);
 })();
 </script>
+
+
+<script id="aiu-summary">
+/* aiu-summary v1 — in-app daily summary page (dean + manager) */
+(function () {
+  if (window.__aiuSummaryLoaded) return;
+  window.__aiuSummaryLoaded = 1;
+
+  var EXEC = 'https://script.google.com/macros/s/AKfycbw865eYY_Al4vzTUY_LohLjJQchK0ayf7jkT017TNVajjl4sanx1vi05DtaoiBD2cQX/exec';
+  var CLINICS = ['عيادة 2', 'عيادة 3', 'عيادة 4', 'عيادة 5', 'عيادة 6', 'عيادة 7', 'عيادة 8A', 'عيادة 8B', 'عيادة 9A', 'عيادة 9B', 'عيادة 10', 'عيادة 11'];
+  var LABEL = { 'عيادة 8A': 'عيادة 8أ', 'عيادة 8B': 'عيادة 8ب', 'عيادة 9A': 'عيادة 9أ', 'عيادة 9B': 'عيادة 9ب' };
+  var CONS = ['بنج ازرق', 'بنج احمر', 'سنون بنج', 'جلفز', 'جلفز فحص', 'ماسك', 'جاون', 'مشرط', 'غرز'];
+  var DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var TOOTH = 'M7 2.5c-2.8 0-5 2.2-5 5 0 4 2 6 2.5 10 .3 2.5 1 5 2.5 5s2-2 2.5-5c.2-1.5.5-3 1-3s.8 1.5 1 3c.5 3 1 5 2.5 5s2.2-2.5 2.5-5c.5-4 2.5-6 2.5-10 0-2.8-2.2-5-5-5-1.7 0-2.5.8-4 .8s-2.3-.8-4-.8z';
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseDate(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function arr(v) {
+    if (Array.isArray(v)) return v.map(num);
+    if (typeof v === 'string' && v.charAt(0) === '[') { try { return JSON.parse(v).map(num); } catch (e) { } }
+    return [];
+  }
+  function sum(a, i, j) { var s = 0; for (var k = i; k < j; k++) s += num(a[k]); return s; }
+
+  function api(payload) {
+    var body = JSON.stringify(payload);
+    return fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); })
+      .catch(function () {
+        return fetch(EXEC + '?payload=' + encodeURIComponent(body), { method: 'GET', redirect: 'follow' })
+          .then(function (r) { if (!r.ok) throw new Error('http_' + r.status); return r.json(); });
+      });
+  }
+
+  var data = null, loading = false;
+  function session() { try { return window.AIU && window.AIU.sessGet ? window.AIU.sessGet() : null; } catch (e) { return null; } }
+
+  function pull(force) {
+    var s = session();
+    if (!s || !s.token) return Promise.reject(new Error('no_session'));
+    if (data && !force) return Promise.resolve(data);
+    if (loading) return loading;
+    loading = api({ action: 'pull', token: s.token }).then(function (d) {
+      if (!d || !d.ok) throw new Error((d && d.error) || 'pull');
+      data = d; loading = false; return d;
+    }, function (e) { loading = false; throw e; });
+    return loading;
+  }
+
+  function weekInfo(dateStr) {
+    var base = new Date(2026, 8, 20);
+    var d = parseDate(dateStr);
+    var days = Math.round((d - base) / 86400000);
+    var week = Math.floor(days / 7) + 1;
+    var idx = ((days % 7) + 7) % 7 + 1;
+    return { week: week, dayIdx: idx };
+  }
+  function prettyDate(dateStr) {
+    var d = parseDate(dateStr);
+    return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function build(dateStr) {
+    var d = data || {};
+    var ents = (d.entries || []).filter(function (e) { return e.date === dateStr; });
+    var cons = (d.consumables || []).filter(function (e) { return e.date === dateStr; });
+    var byClinic = {};
+    ents.forEach(function (e) { byClinic[e.clinic] = arr(e.values); });
+    var order = CLINICS.slice();
+    Object.keys(byClinic).forEach(function (c) { if (order.indexOf(c) < 0) order.push(c); });
+    var rows = [];
+    order.forEach(function (c) {
+      var v = byClinic[c];
+      if (!v || !v.length) return;
+      rows.push({
+        name: LABEL[c] || c,
+        n: [num(v[0]), sum(v, 3, 14), num(v[1]), num(v[2]), sum(v, 14, 25), num(v[25])]
+      });
+    });
+    var tot = [0, 0, 0, 0, 0, 0];
+    rows.forEach(function (r) { for (var i = 0; i < 6; i++) tot[i] += r.n[i]; });
+    var csum = CONS.map(function (_, i) {
+      var s = 0; cons.forEach(function (e) { var v = arr(e.values); s += num(v[i]); }); return s;
+    });
+    var cards = [];
+    CONS.forEach(function (name, i) { if (csum[i] > 0) cards.push([name, csum[i]]); });
+    var w = weekInfo(dateStr);
+    return { rows: rows, tot: tot, cards: cards, conTotal: csum.reduce(function (a, b) { return a + b; }, 0), week: w };
+  }
+
+  var css = ''
+    + '.aiur-card{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:60;display:none;'
+    + 'align-items:center;gap:6px;width:calc(100% - 28px);max-width:480px;padding:4px 6px 4px 10px;border-radius:14px;'
+    + 'background:#fff;border:1px solid #4d35331f;box-shadow:0 8px 24px #2f5a5226;font:inherit;color:inherit;text-align:start}'
+    + '.aiur-card.on{display:flex}'
+    + '.aiur-card .go{flex:1;min-width:0;display:flex;align-items:center;gap:11px;padding:8px 4px;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}'
+    + '.aiur-card .x{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:#f3f1ef;color:#6f5b5a;font-size:17px;line-height:1;cursor:pointer}'
+    + '.aiur-card .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}'
+    + '.aiur-card .t b{font-size:16px;font-weight:700;color:#2f5a52}'
+    + '.aiur-card .t span{font-size:12.5px;color:#7a6a67}'
+    + '.aiur-card .ic{width:34px;height:34px;border-radius:50%;background:#eaf3f0;display:flex;align-items:center;justify-content:center;color:#2f5a52;flex:none}'
+    + '#aiur-ov{position:fixed;inset:0;z-index:90;background:#fff;overflow:auto;display:none;-webkit-overflow-scrolling:touch}'
+    + '#aiur-ov.on{display:block}'
+    + '.aiur-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:7px;padding:9px 12px;background:#f7faf9;border-bottom:1px solid #4d35331a;flex-wrap:nowrap}'
+    + '.aiur-bar .sp{flex:1}'
+    + '.aiur-bar input[type=date]{font:inherit;font-size:13px;padding:6px 6px;border:1px solid #cfd8d5;border-radius:9px;background:#fff;color:#4d3533;width:128px;flex:none}'
+    + '.aiur-btn{font:inherit;font-size:12.5px;font-weight:700;padding:7px 10px;border-radius:9px;border:1px solid #cfd8d5;background:#fff;color:#2f5a52;cursor:pointer;white-space:nowrap;flex:none}'
+    + '.aiur-btn.p{background:#2f5a52;border-color:#2f5a52;color:#fff}'
+    + '.aiur-sheet{max-width:860px;margin:0 auto;padding:22px 16px 40px;position:relative;color:#4d3533}'
+    + '.aiur-sheet .wm{position:absolute;left:50%;top:300px;width:340px;margin-left:-170px;opacity:.035;pointer-events:none;z-index:0}'
+    + '.aiur-sheet>*{position:relative;z-index:1}'
+    + '.aiur-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}'
+    + '.aiur-brand{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}'
+    + '.aiur-meta{text-align:end;font-size:10.5px;color:#6f5b5a;line-height:1.5}'
+    + '.aiur-meta b{display:block;font-size:12px;color:#4d3533}'
+    + '.aiur-h1{font-size:clamp(22px,5.6vw,34px);font-weight:700;line-height:1.25;margin:10px 0 2px}'
+    + '.aiur-sub{font-size:13px;color:#6f5b5a;margin-bottom:12px}'
+    + '.aiur-rule{border-top:1px solid #eceaea;margin:12px 0 0}'
+    + '.aiur-ban{margin-top:14px;background:#f4f8f7;border:1px solid #c2d9d3;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px}'
+    + '.aiur-ban .tx{flex:1;text-align:start}'
+    + '.aiur-ban .l1{font-size:clamp(12px,3.2vw,16px);font-weight:700;line-height:1.35}'
+    + '.aiur-ban .l1 .teal{color:#73a89a}'
+    + '.aiur-ban .l2{font-size:11.5px;color:#6f5b5a;margin-top:2px}'
+    + '.aiur-ban .cc{width:40px;height:40px;border-radius:50%;background:#ebf3f1;display:flex;align-items:center;justify-content:center;flex:none}'
+    + '@media(max-width:480px){.aiur-ban .cc{display:none}}'
+    + '.aiur-sec{font-size:clamp(14px,3.6vw,16px);font-weight:700;margin:22px 0 8px}'
+    + '.aiur-sec span{font-size:11.5px;font-weight:500;color:#6f5b5a}'
+    + '.aiur-tbl{width:100%;border-collapse:collapse;font-size:12.5px}'
+    + '.aiur-tbl th{background:#f1f6f5;font-weight:700;padding:9px 4px;border-bottom:1px solid #d4e4e0;text-align:center;white-space:nowrap}'
+    + '.aiur-tbl th:first-child{text-align:start;padding-inline-start:8px}'
+    + '.aiur-tbl td{padding:9px 4px;border-bottom:1px solid #eae6e5;text-align:center;font-weight:700}'
+    + '.aiur-tbl td:first-child{text-align:start;padding-inline-start:8px;white-space:nowrap}'
+    + '.aiur-tbl tr:nth-child(even) td{background:#fcfbfa}'
+    + '.aiur-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}'
+    + '.aiur-k{background:#fdfbf9;border:1px solid #ebe6e4;border-radius:10px;padding:9px 6px;text-align:center}'
+    + '.aiur-k .l{font-size:11.5px;color:#6f5b5a}'
+    + '.aiur-k .v{font-size:18px;font-weight:700;color:#b3541e;margin-top:2px;font-variant-numeric:tabular-nums}'
+    + '.aiur-foot{margin-top:18px;font-size:11px;color:#6b7a88;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'
+    + '.aiur-state{padding:40px 0;text-align:center;color:#6f5b5a;font-size:14px}'
+    + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
+    + '#aiur-ov{position:static;display:block!important;overflow:visible}@page{size:A4;margin:10mm}}';
+
+  function style() {
+    if (document.getElementById('aiur-css')) return;
+    var s = document.createElement('style'); s.id = 'aiur-css'; s.textContent = css;
+    document.head.appendChild(s);
+  }
+
+  function tooth(size, color, sw) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + (color || '#73a89a') +
+      '" stroke-width="' + (sw || 1.4) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + TOOTH + '"/></svg>';
+  }
+
+  function card() {
+    var el = document.getElementById('aiur-card');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'aiur-card'; el.className = 'aiur-card';
+      el.innerHTML = '<button type="button" class="go"><span class="ic">' + tooth(19, '#2f5a52', 1.6) + '</span>' +
+        '<span class="t"><b>ملخص اليوم</b><span>التقرير الكامل — اضغط للفتح</span></span>' +
+        '<span class="ic" style="background:#f3f1ef;color:#4d3533">›</span></button>' +
+        '<button type="button" class="x" aria-label="إغلاق">×</button>';
+      el.querySelector('.go').addEventListener('click', function () { open(); });
+      el.querySelector('.x').addEventListener('click', function () {
+        try { sessionStorage.setItem('aiur-hide', '1'); } catch (e) { }
+        el.classList.remove('on');
+      });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function hidden() { try { return sessionStorage.getItem('aiur-hide') === '1'; } catch (e) { return false; } }
+
+  function sync() {
+    var s = session();
+    var role = s && s.role;
+    var show = !!s && !!s.token && (role === 'مدير' || role === 'عميد' || !!document.querySelector('.sm6'));
+    if (hidden()) show = false;
+    var el = card();
+    if (show) el.classList.add('on'); else el.classList.remove('on');
+    if (show) maybeAuto();
+  }
+
+  function overlay() {
+    var ov = document.getElementById('aiur-ov');
+    if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'aiur-ov';
+    ov.innerHTML = '<div class="aiur-bar">' +
+      '<input type="date" id="aiur-date">' +
+      '<span class="sp"></span>' +
+      '<button class="aiur-btn" id="aiur-charts" title="الرسوم البيانية">الرسوم</button>' +
+      '<button class="aiur-btn" id="aiur-print" title="طباعة أو حفظ PDF">PDF</button>' +
+      '<button class="aiur-btn p" id="aiur-close">إغلاق</button>' +
+      '</div><div class="aiur-sheet" id="aiur-sheet"><div class="aiur-state">بيحمّل…</div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#aiur-close').addEventListener('click', close);
+    ov.querySelector('#aiur-print').addEventListener('click', function () { window.print(); });
+    ov.querySelector('#aiur-charts').addEventListener('click', gotoCharts);
+    ov.querySelector('#aiur-date').addEventListener('change', function (e) {
+      var v = e.target.value; if (v) render(v);
+    });
+    return ov;
+  }
+
+  function open(dateStr) {
+    var ov = overlay();
+    var d = dateStr || iso(new Date());
+    ov.querySelector('#aiur-date').value = d;
+    ov.classList.add('on');
+    document.documentElement.style.overflow = 'hidden';
+    render(d);
+  }
+  function close() {
+    var ov = document.getElementById('aiur-ov');
+    if (ov) ov.classList.remove('on');
+    document.documentElement.style.overflow = '';
+  }
+
+  function render(dateStr) {
+    var sheet = document.getElementById('aiur-sheet');
+    sheet.innerHTML = '<div class="aiur-state">بيحمّل من الشيت…</div>';
+    pull(false).then(function () { paint(dateStr); }, function () {
+      sheet.innerHTML = '<div class="aiur-state">مش قادر أجيب البيانات. اتأكد إنك داخل بحساب مدير أو عميد وإن النت شغال.</div>';
+    });
+  }
+
+  function paint(dateStr) {
+    var b = build(dateStr);
+    var sheet = document.getElementById('aiur-sheet');
+    var n = b.rows.length, denom = Math.max(12, n);
+    var head = '<div class="aiur-top"><div class="aiur-brand">' + tooth(17) + '<span>عيادات جامعة العلمين الدولية</span></div>' +
+      '<div class="aiur-meta"><b>تقرير يومي</b>كلية طب الفم والأسنان<br>الفصل الدراسي الأول 2026</div></div>' +
+      '<div class="aiur-h1">تقرير ' + prettyDate(dateStr) + '</div>' +
+      '<div class="aiur-sub">اليوم ' + ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'][b.week.dayIdx - 1] +
+      ' من الأسبوع ' + b.week.week + ' · ' + denom + ' عيادة</div>' +
+      '<div class="aiur-rule"></div>' +
+      '<div class="aiur-ban"><div class="cc">' + tooth(20, '#73a89a', 1.5) + '</div><div class="tx">' +
+      '<div class="l1"><span class="teal">' + n + '</span> عيادة من ' + denom + ' سجلت النهاردة · اليوم الدراسي كامل</div>' +
+      '<div class="l2">كل عيادة سجلت يوم ' + DAYS[parseDate(dateStr).getDay()] + '</div></div></div>';
+
+    var tbl = '<div class="aiur-sec">توزيع حالات ' + DAYS[parseDate(dateStr).getDay()] + ' على العيادات <span>· كل حالة تحت نوعها مرة واحدة</span></div>' +
+      '<table class="aiur-tbl"><thead><tr><th>العيادة</th><th>جديد</th><th>إجراء</th><th>متابعة</th><th>توزيع</th><th>انتهاء</th><th>أشعة</th></tr></thead><tbody>';
+    if (!n) tbl += '<tr><td colspan="7" style="text-align:center;color:#7a6a67">مفيش عيادة سجلت اليوم ده لسه.</td></tr>';
+    b.rows.forEach(function (r) {
+      tbl += '<tr><td>' + r.name + '</td>' + r.n.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
+    });
+    tbl += '</tbody></table>';
+
+    var conCards = b.cards.length
+      ? '<div class="aiur-cards">' + b.cards.map(function (c) {
+        return '<div class="aiur-k"><div class="l">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>';
+      }).join('') + '</div>'
+      : '<div class="aiur-state" style="padding:16px 0">مفيش مستهلكات مسجلة اليوم ده.</div>';
+
+    var caseNames = ['جديد', 'إجراء', 'متابعة', 'توزيع', 'انتهاء', 'أشعة'];
+    var caseCards = '<div class="aiur-cards">' + b.tot.map(function (v, i) {
+      return '<div class="aiur-k"><div class="l">' + caseNames[i] + '</div><div class="v">' + v + '</div></div>';
+    }).join('') + '</div>';
+
+    sheet.innerHTML = '<img class="wm" src="wm-aiu.png" alt="">' + head +
+      tbl +
+      '<div class="aiur-sec">مستهلكات ' + DAYS[parseDate(dateStr).getDay()] + '</div>' + conCards +
+      '<div class="aiur-sec">إجماليات حالات ' + DAYS[parseDate(dateStr).getDay()] + '</div>' + caseCards +
+      '<div class="aiur-foot"><span>المصدر: بيانات الشيت الحية — ' + n + ' عيادة مسجلة يوم ' + prettyDate(dateStr) + '</span>' +
+      '<span>إجمالي المستهلكات ' + b.conTotal + '</span></div>';
+  }
+
+  function gotoCharts() {
+    close();
+    var want = ['الرسوم البيانية', 'الرسوم', 'رسوم المستهلكات'];
+    var btns = [].slice.call(document.querySelectorAll('button'));
+    for (var i = 0; i < want.length; i++) {
+      var b = btns.filter(function (x) {
+        return x.offsetParent !== null && (x.textContent || '').trim().indexOf(want[i]) >= 0;
+      })[0];
+      if (b) { b.click(); return; }
+    }
+    /* fall back to the dashboard's charts row if it is behind a section */
+    var alt = document.querySelector('[class*="ct-actions"] button');
+    if (alt) alt.click();
+  }
+
+  var autoDone = false;
+  function maybeAuto() {
+    if (autoDone) return;
+    var s = session(), role = s && s.role;
+    if (!s || !s.token) return;
+    if (!(role === 'مدير' || role === 'عميد')) return;
+    if (!document.querySelector('.sm6')) return;
+    if (document.getElementById('aiur-ov') && document.getElementById('aiur-ov').classList.contains('on')) { autoDone = true; return; }
+    autoDone = true;
+    open();
+  }
+
+  function boot() {
+    style();
+    sync();
+    var t = null;
+    function soon() { if (t) return; t = setTimeout(function () { t = null; sync(); }, 250); }
+    new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+    setInterval(sync, 2000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
 </body>
 </html>
