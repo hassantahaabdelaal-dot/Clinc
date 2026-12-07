@@ -1,15 +1,15 @@
 /* aiu-clinics service worker: app opens without network.
-   HTML: network-first so a new upload always wins, cache fallback when offline.
+   HTML: network-first with the HTTP cache bypassed, so a new upload always wins.
    Other same-origin GET (icons): cache-first, then network + cache.
    Cross-origin requests (the shared-store backend) are never intercepted. */
-const CACHE = 'aiu-clinics-v9';
-const APP = './aiu-clinics-9.html';
+const CACHE = 'aiu-clinics-v10';
+const APP = './aiu-clinics-12-305d3f5f.html';
 const ASSETS = [APP, './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await Promise.all(ASSETS.map((u) => c.add(u).catch(() => {})));
+    await Promise.all(ASSETS.map((u) => c.add(new Request(u, { cache: 'no-store' })).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
     e.respondWith((async () => {
       try {
-        const r = await fetch(req);
+        const r = await fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }));
         if (r && r.ok) {
           const c = await caches.open(CACHE);
           await c.put(req, r.clone());
