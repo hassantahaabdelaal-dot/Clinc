@@ -303,6 +303,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
 (function () {
@@ -380,7 +381,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       if (!v || !v.length) return;
       rows.push({
         name: LABEL[c] || c,
-        n: [num(v[0]), sum(v, 3, 14), num(v[1]), num(v[2]), sum(v, 14, 25), num(v[25])]
+        n: [num(v[0]), num(v[3]), num(v[1]), num(v[2]), num(v[14]), num(v[25])]
       });
     });
     var tot = [0, 0, 0, 0, 0, 0];
