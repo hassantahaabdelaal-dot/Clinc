@@ -427,6 +427,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 </script>
 
+
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
 (function () {
@@ -493,8 +494,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
   function build(dateStr) {
     var d = data || {};
+    var sc = scopeClinic();
     var ents = (d.entries || []).filter(function (e) { return e.date === dateStr; });
     var cons = (d.consumables || []).filter(function (e) { return e.date === dateStr; });
+    if (sc) {
+      ents = ents.filter(function (e) { return e.clinic === sc; });
+      cons = cons.filter(function (e) { return e.clinic === sc; });
+    }
     var byClinic = {};
     ents.forEach(function (e) { byClinic[e.clinic] = arr(e.values); });
     var order = CLINICS.slice();
@@ -644,6 +650,16 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
   function roleOf() { var s = session(); return (s && s.token) ? String(s.role || '') : ''; }
 
+  /* العيادة اللي الحساب ده بتاعها: أي حساب مشرف بيتعرض له أرقام عيادته بس */
+  function scopeClinic() {
+    var s = session();
+    if (!s || !s.token) return '';
+    if (String(s.role || '') !== 'مشرف') return '';
+    var c = String(s.clinic || '');
+    if (!c && s.clinics && s.clinics.length) c = String(s.clinics[0]);
+    return c;
+  }
+
   function lastDayFor(clinic) {
     if (!data || !data.entries) return '';
     var best = '';
@@ -664,7 +680,6 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     ['today', 'أرقام اليوم'],
     ['days', 'الأيام'],
     ['cons', 'المستهلكات'],
-    ['miss', 'اللي ما سجلوش'],
     ['clinic', 'عيادتي']
   ];
 
@@ -723,8 +738,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     open();
     setTimeout(function () {
       if (k === 'cons') scrollSheet('مستهلكات');
-      else if (k === 'miss') scrollSheet('توزيع حالات');
-      else if (k === 'clinic') scrollSheet('توزيع حالات');
+      else if (k === 'clinic') scrollSheet('حالات');
     }, 800);
   }
 
@@ -904,9 +918,47 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
   function paint(dateStr) {
     var b = build(dateStr);
     var sheet = document.getElementById('aiur-sheet');
+    var sc = scopeClinic();
+    var dayName = DAYS[parseDate(dateStr).getDay()];
     var n = b.rows.length, denom = Math.max(12, n);
-    var head = '<div class="aiur-top"><div class="aiur-brand">' + tooth(17) + '<span>عيادات جامعة العلمين الدولية</span></div>' +
-      '<div class="aiur-meta"><b>تقرير يومي</b>كلية طب الفم والأسنان<br>الفصل الدراسي الأول 2026</div></div>' +
+
+    var conCards = b.cards.length
+      ? '<div class="aiur-cards">' + b.cards.map(function (c) {
+        return '<div class="aiur-k"><div class="l">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>';
+      }).join('') + '</div>'
+      : '<div class="aiur-state" style="padding:16px 0">مفيش مستهلكات مسجلة اليوم ده.</div>';
+
+    var caseNames = ['جديد', 'إجراء', 'متابعة', 'توزيع', 'انتهاء', 'أشعة'];
+    var caseCards = '<div class="aiur-cards">' + b.tot.map(function (v, i) {
+      return '<div class="aiur-k"><div class="l">' + caseNames[i] + '</div><div class="v">' + v + '</div></div>';
+    }).join('') + '</div>';
+
+    var top = '<div class="aiur-top"><div class="aiur-brand">' + tooth(17) + '<span>عيادات جامعة العلمين الدولية</span></div>' +
+      '<div class="aiur-meta"><b>تقرير يومي</b>كلية طب الفم والأسنان<br>الفصل الدراسي الأول 2026</div></div>';
+
+    /* حساب العيادة: شاشة للقراءة فقط، أرقام عيادته هو بس، من غير أي عيادة تانية */
+    if (sc) {
+      var nm = LABEL[sc] || sc;
+      var ban = n
+        ? '<div class="l1">عيادتك <span class="teal">سجلت</span> النهاردة · اليوم الدراسي كامل</div>' +
+          '<div class="l2">أرقام عيادتك بس · للقراءة فقط</div>'
+        : '<div class="l1">عيادتك <span class="teal">لسه ما سجلتش</span> النهاردة</div>' +
+          '<div class="l2">أول ما تسجل هتلاقي أرقامها هنا · للقراءة فقط</div>';
+      sheet.innerHTML = '<img class="wm" src="wm-aiu.png" alt="">' + top +
+        '<div class="aiur-h1">عيادة ' + nm + '</div>' +
+        '<div class="aiur-sub">تقرير ' + prettyDate(dateStr) + ' · اليوم ' +
+        ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'][b.week.dayIdx - 1] +
+        ' من الأسبوع ' + b.week.week + '</div>' +
+        '<div class="aiur-rule"></div>' +
+        '<div class="aiur-ban"><div class="cc">' + tooth(20, '#73a89a', 1.5) + '</div><div class="tx">' + ban + '</div></div>' +
+        (n ? '<div class="aiur-sec">حالات عيادتك ' + dayName + '</div>' + caseCards : '') +
+        '<div class="aiur-sec">مستهلكات عيادتك ' + dayName + '</div>' + conCards +
+        '<div class="aiur-foot"><span>المصدر: بيانات الشيت الحية — عيادة ' + nm + '</span>' +
+        '<span>إجمالي المستهلكات ' + b.conTotal + '</span></div>';
+      return;
+    }
+
+    var head = top +
       '<div class="aiur-h1">تقرير ' + prettyDate(dateStr) + '</div>' +
       '<div class="aiur-sub">اليوم ' + ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'][b.week.dayIdx - 1] +
       ' من الأسبوع ' + b.week.week + ' · ' + denom + ' عيادة</div>' +
@@ -922,17 +974,6 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       tbl += '<tr><td>' + r.name + '</td>' + r.n.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
     });
     tbl += '</tbody></table>';
-
-    var conCards = b.cards.length
-      ? '<div class="aiur-cards">' + b.cards.map(function (c) {
-        return '<div class="aiur-k"><div class="l">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>';
-      }).join('') + '</div>'
-      : '<div class="aiur-state" style="padding:16px 0">مفيش مستهلكات مسجلة اليوم ده.</div>';
-
-    var caseNames = ['جديد', 'إجراء', 'متابعة', 'توزيع', 'انتهاء', 'أشعة'];
-    var caseCards = '<div class="aiur-cards">' + b.tot.map(function (v, i) {
-      return '<div class="aiur-k"><div class="l">' + caseNames[i] + '</div><div class="v">' + v + '</div></div>';
-    }).join('') + '</div>';
 
     sheet.innerHTML = '<img class="wm" src="wm-aiu.png" alt="">' + head +
       tbl +
