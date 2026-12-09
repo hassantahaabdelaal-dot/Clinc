@@ -304,6 +304,129 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script id="aiu-guard">
+/* aiu-guard v1 — pre-save guard: future date + all-zeros day.
+   Shows the reason before anything is saved; the server enforces the same two rules. */
+(function () {
+  if (window.__aiuGuardLoaded) return;
+  window.__aiuGuardLoaded = 1;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayISO() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function allZero(a) {
+    if (!a || !a.length) return false;
+    for (var i = 0; i < a.length; i++) { if (Number(a[i] || 0) !== 0) return false; }
+    return true;
+  }
+
+  function toast(msg) {
+    var id = 'aiu-guard-toast';
+    var old = document.getElementById(id);
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = id;
+    d.dir = 'rtl';
+    d.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483000;max-width:min(92vw,520px);background:#fff8f2;border:1.5px solid #c0392b;color:#4d3535;border-radius:14px;padding:14px 18px;box-shadow:0 8px 28px rgba(77,53,53,.22);font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.8;text-align:right;';
+    d.innerHTML = '<div style="font-weight:700;margin-bottom:4px;">مش هيتحفظ كده</div><div>' + msg +
+      '</div><div style="margin-top:6px;font-size:12.5px;color:#8a6f63;">ظبّط الرقم أو التاريخ، وبعدين اضغط حفظ تاني.</div>';
+    document.body.appendChild(d);
+    setTimeout(function () { if (d && d.parentNode) d.parentNode.removeChild(d); }, 12000);
+  }
+
+  function check(p) {
+    var date = String(p.date || '').slice(0, 10);
+    var t = todayISO();
+    if (date && date > t) return 'التاريخ اللي اخترته لسه مجاش (' + date + '). اختار يوم النهاردة أو يوم عدّى.';
+    if (p.values && allZero(p.values)) {
+      if (p.action === 'saveCon') return 'مستهلكات اليوم كلها أصفار — مش هتتحفظ. سجّل اللي استخدمته فعلًا.';
+      return 'كل الأرقام أصفار — اليوم مش هيتحفظ كده. لو العيادة ما اشتغلتش النهاردة، سيب اليوم من غير تسجيل.';
+    }
+    return '';
+  }
+
+  var _fetch = window.fetch;
+  if (_fetch) {
+    window.fetch = function (input, init) {
+      var payload = null;
+      try {
+        if (init && typeof init.body === 'string') payload = JSON.parse(init.body);
+        else if (typeof input === 'string') {
+          var m = input.match(/[?&]payload=([^&]*)/);
+          if (m) payload = JSON.parse(decodeURIComponent(m[1]));
+        }
+      } catch (e) { }
+      if (payload && (payload.action === 'save' || payload.action === 'saveCon')) {
+        var msg = '';
+        try { msg = check(payload); } catch (e) { }
+        if (msg) {
+          toast(msg);
+          try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { }
+          return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'pre_save_block', message: msg }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+      }
+      return _fetch.apply(window, arguments);
+    };
+  }
+
+  /* شيل زرار «ابدأ بأرقام آخر يوم» من شاشة المشرف — التسجيل يبدأ فاضي */
+  function hideLastDay() {
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var t = (btns[i].textContent || '').trim();
+      if (t.indexOf('ابدأ بأرقام آخر يوم') >= 0) {
+        btns[i].style.display = 'none';
+        btns[i].setAttribute('data-aiu-hidden', '1');
+      }
+    }
+    var ps = document.querySelectorAll('p,div,span');
+    for (var j = 0; j < ps.length; j++) {
+      var x = (ps[j].textContent || '').trim();
+      if (ps[j].children.length === 0 && x.indexOf('هيفتح يوم النهاردة بنفس أرقام') === 0) {
+        ps[j].style.display = 'none';
+        ps[j].setAttribute('data-aiu-hidden', '1');
+      }
+    }
+  }
+
+  function capDates() {
+    var t = todayISO();
+    var ins = document.querySelectorAll('input[type="date"]');
+    for (var i = 0; i < ins.length; i++) {
+      if (ins[i].getAttribute('max') !== t) ins[i].setAttribute('max', t);
+    }
+  }
+  function boot() {
+    capDates();
+    hideLastDay();
+    var t = null;
+    new MutationObserver(function () {
+      if (t) return;
+      t = setTimeout(function () { t = null; capDates(); hideLastDay(); }, 300);
+    }).observe(document.body, { childList: true, subtree: true });
+    setInterval(function () { capDates(); hideLastDay(); }, 3000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
 (function () {
@@ -316,6 +439,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
   var CONS = ['بنج ازرق', 'بنج احمر', 'سنون بنج', 'جلفز', 'جلفز فحص', 'ماسك', 'جاون', 'مشرط', 'غرز'];
   var DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var AIU_ORD_ = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'];
   var TOOTH = 'M7 2.5c-2.8 0-5 2.2-5 5 0 4 2 6 2.5 10 .3 2.5 1 5 2.5 5s2-2 2.5-5c.2-1.5.5-3 1-3s.8 1.5 1 3c.5 3 1 5 2.5 5s2.2-2.5 2.5-5c.5-4 2.5-6 2.5-10 0-2.8-2.2-5-5-5-1.7 0-2.5.8-4 .8s-2.3-.8-4-.8z';
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -405,6 +529,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-card .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}'
     + '.aiur-card .t b{font-size:14.5px;font-weight:700;color:#2f5a52}'
     + '.aiur-card .t span{font-size:11.5px;color:#7a6a67}'
+    + '.aiur-card.col{flex-direction:column;align-items:stretch}'
+    + '.aiur-card .row1{display:flex;align-items:center;gap:6px}'
+    + '.aiur-card .div{border-top:1px solid #f0ecea;margin-top:2px}'
+    + '.aiur-card .go2{display:flex;align-items:center;gap:8px;padding:7px 2px 5px;background:none;border:0;font:inherit;cursor:pointer;width:100%;text-align:start;color:inherit}'
+    + '.aiur-card .ic2{width:22px;height:22px;border-radius:50%;background:#fbeee6;color:#b3541e;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}'
+    + '.aiur-card .lbl{flex:1;font-size:12.5px;font-weight:700;color:#b3541e;text-align:start}'
+    + '.aiur-card .arw{font-size:12px;color:#7a6a67}'
     + '.aiur-card .ic{width:30px;height:30px;border-radius:50%;background:#eaf3f0;display:flex;align-items:center;justify-content:center;color:#2f5a52;flex:none}'
     + '#aiur-ov{position:fixed;inset:0;z-index:90;background:#fff;overflow:auto;display:none;-webkit-overflow-scrolling:touch}'
     + '#aiur-ov.on{display:block}'
@@ -444,6 +575,54 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-k .v{font-size:18px;font-weight:700;color:#b3541e;margin-top:2px;font-variant-numeric:tabular-nums}'
     + '.aiur-foot{margin-top:18px;font-size:11px;color:#6b7a88;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'
     + '.aiur-state{padding:40px 0;text-align:center;color:#6f5b5a;font-size:14px}'
+    + '.aiur-card.dk{top:56px;bottom:auto;left:10px;width:calc(100% - 20px);max-width:none;padding:0;background:transparent;border:0;box-shadow:none;display:none;flex-direction:column}'
+    + '.aiur-card.dk.on{display:block}'
+    + '.aiur-dock{display:flex;gap:2px;justify-content:space-between;background:#f8f6f4;border:1px solid #ece7e4;border-radius:18px;padding:7px 5px 6px;box-shadow:0 3px 12px #2f5a5214}'
+    + '.aiur-dock button{flex:1;min-width:0;background:none;border:0;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:1px 0;color:#6f5b5a}'
+    + '.aiur-dock .c{width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid #e9e3e0;display:flex;align-items:center;justify-content:center;transition:border-color .15s,background .15s}'
+    + '.aiur-dock .l{font-size:10.5px;font-weight:700;white-space:nowrap;letter-spacing:0}'
+    + '.aiur-dock button.on .c{border-color:#c8795a;background:#fbeee8}'
+    + '.aiur-dock button.on .l{color:#b3541e}'
+    + '.aiur-strip{position:fixed;left:10px;right:10px;z-index:58;background:#fff;border:1px solid #4d35331f;border-radius:14px;padding:8px 10px;box-shadow:0 4px 14px #2f5a5218;display:none;font-size:11.5px;color:#4d3533}'
+    + '.aiur-strip.on{display:block}'
+    + '.aiur-strip .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
+    + '.aiur-strip .pct{font-weight:700;color:#2f5a52;font-size:13px}'
+    + '.aiur-strip .bar{flex:1;min-width:70px;height:6px;border-radius:4px;background:#eef1f0;overflow:hidden}'
+    + '.aiur-strip .bar i{display:block;height:100%;background:#73a89a;border-radius:4px}'
+    + '.aiur-strip .k{font-weight:700;color:#b3541e}'
+    + '.aiur-strip .r2{margin-top:5px;color:#6f5b5a;line-height:1.7}'
+    + '.aiur-strip .warn{color:#b3541e;font-weight:700}'
+    + '#aiur-dean{position:fixed;inset:0;z-index:95;background:#fdfcfb;overflow:auto;display:none;-webkit-overflow-scrolling:touch}'
+    + '#aiur-dean.on{display:block}'
+    + '.aid-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#f7faf9;border-bottom:1px solid #4d35331a}'
+    + '.aid-btn{font:inherit;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:9px;border:1px solid #cfd8d5;background:#fff;color:#2f5a52;cursor:pointer;white-space:nowrap}'
+    + '.aid-btn.p{background:#2f5a52;border-color:#2f5a52;color:#fff}'
+    + '.aid-btn.nav{padding:5px 9px;font-size:14px;line-height:1}'
+    + '.aid-btn[disabled]{opacity:.35}'
+    + '.aid-period{flex:1;text-align:center;font-size:12.5px;font-weight:700;color:#4d3533;cursor:pointer;background:none;border:0;font-family:inherit}'
+    + '.aid-wrap{max-width:860px;margin:0 auto;padding:16px 14px 40px;color:#4d3533}'
+    + '.aid-dl{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 2px}'
+    + '.aid-chip{font:inherit;font-size:11.5px;font-weight:700;color:#2f5a52;background:#eaf3f0;border:1px solid #cfe3dd;border-radius:20px;padding:4px 10px;cursor:pointer}'
+    + '.aid-date{font-size:12px;color:#6f5b5a}'
+    + '.aid-h1{font-size:clamp(21px,5.4vw,30px);font-weight:700;line-height:1.25;margin:6px 0 2px}'
+    + '.aid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}'
+    + '.aid-f{background:#f4f8f7;border:1px solid #c2d9d3;border-radius:12px;padding:10px 4px;text-align:center}'
+    + '.aid-f .l{font-size:11px;color:#6f5b5a}'
+    + '.aid-f .v{font-size:20px;font-weight:700;color:#2f5a52;margin-top:3px;font-variant-numeric:tabular-nums}'
+    + '.aid-sec{font-size:14px;font-weight:700;margin:20px 0 8px}'
+    + '.aid-cons{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}'
+    + '.aid-c{background:#fdfbf9;border:1px solid #ebe6e4;border-radius:10px;padding:9px 5px;text-align:center}'
+    + '.aid-c .l{font-size:11px;color:#6f5b5a}'
+    + '.aid-c .v{font-size:17px;font-weight:700;color:#b3541e;margin-top:2px}'
+    + '.aid-tbl{width:100%;border-collapse:collapse;font-size:12.5px}'
+    + '.aid-tbl th{background:#f1f6f5;font-weight:700;padding:8px 4px;border-bottom:1px solid #d4e4e0;text-align:center;white-space:nowrap}'
+    + '.aid-tbl td{padding:8px 4px;border-bottom:1px solid #eae6e5;text-align:center;font-weight:700}'
+    + '.aid-tbl td:first-child,.aid-tbl th:first-child{text-align:start;padding-inline-start:8px;white-space:nowrap}'
+    + '.aid-pick{position:absolute;top:44px;left:10px;right:10px;z-index:6;background:#fff;border:1px solid #4d35331f;border-radius:12px;box-shadow:0 10px 26px #2f5a5226;max-height:56vh;overflow:auto;display:none}'
+    + '.aid-pick.on{display:block}'
+    + '.aid-pick button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #f2eeec;font:inherit;font-size:12.5px;padding:10px 12px;color:#4d3533;cursor:pointer}'
+    + '.aid-pick button.cur{background:#f4f8f7;font-weight:700;color:#2f5a52}'
+    + '.aid-foot{margin-top:18px;font-size:11px;color:#6b7a88;line-height:1.8}'
     + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
     + '#aiur-ov{position:static;display:block!important;overflow:visible}@page{size:A4;margin:10mm}}';
 
@@ -458,23 +637,193 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       '" stroke-width="' + (sw || 1.4) + '" stroke-linecap="round" stroke-linejoin="round"><path d="' + TOOTH + '"/></svg>';
   }
 
+  function prettyShort(d) {
+    var x = parseDate(d);
+    return DAYS[x.getDay()] + ' ' + x.getDate() + ' ' + MONTHS[x.getMonth()];
+  }
+
+  function roleOf() { var s = session(); return (s && s.token) ? String(s.role || '') : ''; }
+
+  function lastDayFor(clinic) {
+    if (!data || !data.entries) return '';
+    var best = '';
+    for (var i = 0; i < data.entries.length; i++) {
+      var e = data.entries[i];
+      if (!e || !e.date) continue;
+      if (clinic && e.clinic !== clinic) continue;
+      if (String(e.date) > best) best = String(e.date);
+    }
+    return best;
+  }
+
+  function missingCount(dateStr) {
+    try { return Math.max(0, 12 - build(dateStr).rows.length); } catch (e) { return 0; }
+  }
+
+  var DOCK = [
+    ['today', 'أرقام اليوم'],
+    ['days', 'الأيام'],
+    ['cons', 'المستهلكات'],
+    ['miss', 'اللي ما سجلوش'],
+    ['clinic', 'عيادتي']
+  ];
+
+  function ico(k) {
+    var st = 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"';
+    var p = {
+      today: '<rect x="5" y="4" width="14" height="17" rx="2.5" ' + st + '/><path d="M9 4.5V3h6v1.5" ' + st + '/><path d="M8.5 10h7M8.5 13.5h7M8.5 17h4" ' + st + '/>',
+      days: '<rect x="4" y="5.5" width="16" height="15" rx="2.5" ' + st + '/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" ' + st + '/>',
+      cons: '<path d="M4 8.5l8-4 8 4-8 4-8-4z" ' + st + '/><path d="M4 8.5v7l8 4 8-4v-7" ' + st + '/><path d="M12 12.5v7" ' + st + '/>',
+      miss: '<circle cx="12" cy="12" r="8.5" ' + st + '/><path d="M12 7.5v5.5" ' + st + '/><circle cx="12" cy="16.4" r=".9" fill="currentColor" stroke="none"/>',
+      clinic: '<path d="' + TOOTH + '" ' + st + '/>'
+    };
+    return '<svg width="19" height="19" viewBox="0 0 24 24">' + (p[k] || '') + '</svg>';
+  }
+
+  function dockTop() {
+    var cands = document.querySelectorAll('header,div,section');
+    for (var i = 0; i < cands.length; i++) {
+      var el = cands[i];
+      var t = (el.textContent || '').trim();
+      if (t.indexOf('عيادات جامعة العلمين الدولية') !== 0 || t.length > 260) continue;
+      var r = el.getBoundingClientRect();
+      if (r.top < 220 && r.height > 30 && r.height < 320) return Math.max(44, Math.round(r.bottom) + 6);
+    }
+    return 56;
+  }
+
+  function dockHTML() {
+    var out = '<div class="aiur-dock">';
+    for (var i = 0; i < DOCK.length; i++) {
+      out += '<button type="button" class="' + (i === 0 ? 'on' : '') + '" data-k="' + DOCK[i][0] + '">' +
+        '<span class="c">' + ico(DOCK[i][0]) + '</span>' +
+        '<span class="l">' + DOCK[i][1] + '</span></button>';
+    }
+    return out + '</div>';
+  }
+
+  function scrollSheet(txt) {
+    var sheet = document.getElementById('aiur-sheet');
+    if (!sheet) return;
+    var all = sheet.querySelectorAll('div');
+    for (var i = 0; i < all.length; i++) {
+      var t = (all[i].textContent || '').trim();
+      if (all[i].children.length === 0 && t.indexOf(txt) === 0) {
+        try { all[i].scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { }
+        return;
+      }
+    }
+  }
+
+  function dockGo(k, btn) {
+    var bs = document.querySelectorAll('.aiur-dock button');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.remove('on');
+    if (btn) btn.classList.add('on');
+    if (k === 'days') { openSupervisorDay(); return; }
+    open();
+    setTimeout(function () {
+      if (k === 'cons') scrollSheet('مستهلكات');
+      else if (k === 'miss') scrollSheet('توزيع حالات');
+      else if (k === 'clinic') scrollSheet('توزيع حالات');
+    }, 800);
+  }
+
+  function wireDock(el) {
+    var bs = el.querySelectorAll('.aiur-dock button');
+    for (var i = 0; i < bs.length; i++) {
+      (function (b) {
+        b.addEventListener('click', function () { dockGo(b.getAttribute('data-k'), b); });
+      })(bs[i]);
+    }
+  }
+
+  function barHTML(role, dateStr) {
+    var toothIc = '<span class="ic">' + tooth(19, '#2f5a52', 1.6) + '</span>';
+    var chev = '<span class="ic" style="background:#f3f1ef;color:#4d3533">›</span>';
+    var xBtn = '<button type="button" class="x" aria-label="إغلاق">×</button>';
+    var title, sub;
+    if (role === 'مشرف') {
+      var last = lastDayFor(session() && session().clinic);
+      title = 'آخر يوم سجلته';
+      sub = (last ? prettyShort(last) : 'لسه مفيش أيام مسجلة') + ' — اضغط للفتح';
+    } else if (role === 'عميد') {
+      var t = new Date();
+      title = 'تقرير الشهر';
+      sub = MONTHS[t.getMonth()] + ' ' + t.getFullYear() + ' — اضغط للفتح';
+    } else {
+      title = 'ملخص اليوم';
+      sub = 'التقرير الكامل — اضغط للفتح';
+    }
+    var html = '<div class="row1"><button type="button" class="go">' + toothIc +
+      '<span class="t"><b>' + title + '</b><span>' + sub + '</span></span>' + chev + '</button>' + xBtn + '</div>';
+    if (role === 'مدير') {
+      html += '<div class="div"></div><button type="button" class="go2"><span class="ic2">!</span>' +
+        '<span class="lbl">اللي ما سجلوش (' + missingCount(dateStr) + ' عيادة)</span><span class="arw">›</span></button>';
+    }
+    return html;
+  }
+
+  function gotoMissing() {
+    var all = [].slice.call(document.querySelectorAll('div,span,h1,h2,h3,h4,button'));
+    for (var i = 0; i < all.length; i++) {
+      var t = (all[i].textContent || '').trim();
+      if (t.indexOf('لسه ماسجلوش') >= 0 && t.length < 90) {
+        var el = all[i];
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+        var cardEl = el.closest('[aria-expanded]');
+        if (cardEl && cardEl.getAttribute('aria-expanded') === 'false') { try { cardEl.click(); } catch (e) { } }
+        return;
+      }
+    }
+  }
+
+  function openSupervisorDay() {
+    var s = session(), last = lastDayFor(s && s.clinic);
+    if (!last) { try { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } catch (e) { } return; }
+    var want = prettyShort(last);
+    var all = [].slice.call(document.querySelectorAll('button,[role="button"],a,li,div'));
+    for (var i = 0; i < all.length; i++) {
+      var t = (all[i].textContent || '').trim();
+      if (t && t.indexOf(want) === 0 && t.length <= want.length + 12) {
+        try { all[i].click(); return; } catch (e) { }
+      }
+    }
+    try { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } catch (e) { }
+  }
+
+  function openMonth() {
+    var btns = [].slice.call(document.querySelectorAll('button,[role="button"]'));
+    for (var i = 0; i < btns.length; i++) {
+      if (/مجمع الأسبوع والشهر/.test(btns[i].textContent || '')) { try { btns[i].click(); return; } catch (e) { } }
+    }
+    open();
+  }
+
+  var lastSig = '';
   function card() {
     var el = document.getElementById('aiur-card');
     if (!el) {
       el = document.createElement('div');
       el.id = 'aiur-card'; el.className = 'aiur-card';
-      el.innerHTML = '<button type="button" class="go"><span class="ic">' + tooth(19, '#2f5a52', 1.6) + '</span>' +
-        '<span class="t"><b>ملخص اليوم</b><span>التقرير الكامل — اضغط للفتح</span></span>' +
-        '<span class="ic" style="background:#f3f1ef;color:#4d3533">›</span></button>' +
-        '<button type="button" class="x" aria-label="إغلاق">×</button>';
-      el.querySelector('.go').addEventListener('click', function () { open(); });
-      el.querySelector('.x').addEventListener('click', function () {
-        try { sessionStorage.setItem('aiur-hide', '1'); } catch (e) { }
-        el.classList.remove('on');
-      });
       document.body.appendChild(el);
     }
     return el;
+  }
+
+  function wire(el, role) {
+    var go = el.querySelector('.go');
+    if (go) go.addEventListener('click', function () {
+      if (role === 'مشرف') openSupervisorDay();
+      else if (role === 'عميد') openMonth();
+      else open();
+    });
+    var x = el.querySelector('.x');
+    if (x) x.addEventListener('click', function () {
+      try { sessionStorage.setItem('aiur-hide', '1'); } catch (e) { }
+      el.classList.remove('on');
+    });
+    var go2 = el.querySelector('.go2');
+    if (go2) go2.addEventListener('click', gotoMissing);
   }
 
   function hidden() { try { return sessionStorage.getItem('aiur-hide') === '1'; } catch (e) { return false; } }
@@ -482,10 +831,30 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
   function sync() {
     var s = session();
     var role = s && s.role;
-    var show = !!s && !!s.token && (role === 'مدير' || role === 'عميد' || !!document.querySelector('.sm6'));
+    var show = !!s && !!s.token && (role === 'مدير' || role === 'عميد' || role === 'مشرف' || !!document.querySelector('.sm6'));
     if (hidden()) show = false;
     var el = card();
+    var sig = String(role) + '|' + (show ? '1' : '0') + '|' + (role === 'مدير' ? missingCount(iso(new Date())) : '');
+    if (sig !== lastSig) {
+      lastSig = sig;
+      if (role === 'مشرف') {
+        el.className = 'aiur-card dk';
+        el.innerHTML = dockHTML();
+        el.style.top = dockTop() + 'px';
+        wireDock(el);
+      } else {
+        el.className = 'aiur-card' + (role === 'مدير' ? ' col' : '');
+        el.innerHTML = barHTML(role, iso(new Date()));
+        wire(el, role);
+      }
+    }
+    if (show && role === 'مشرف') el.style.top = dockTop() + 'px';
     if (show) el.classList.add('on'); else el.classList.remove('on');
+    var strip = document.getElementById('aiur-strip');
+    if (role === 'مدير' && show) {
+      mgrStripRender();
+      if (mgrReqCount === null) mgrReqs().then(function (n) { if (n !== null) { mgrReqCount = n; mgrStripRender(); } });
+    } else if (strip) { strip.classList.remove('on'); }
     if (show) maybeAuto();
   }
 
@@ -595,11 +964,234 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     if (autoDone) return;
     var s = session(), role = s && s.role;
     if (!s || !s.token) return;
-    if (!(role === 'مدير' || role === 'عميد')) return;
+    if (role !== 'عميد') return;
     if (!document.querySelector('.sm6')) return;
+    if (role === 'عميد') {
+      var dov = document.getElementById('aiur-dean');
+      if (dov && dov.classList.contains('on')) { autoDone = true; return; }
+      autoDone = true;
+      deanOpen();
+      return;
+    }
     if (document.getElementById('aiur-ov') && document.getElementById('aiur-ov').classList.contains('on')) { autoDone = true; return; }
     autoDone = true;
     open();
+  }
+
+  /* ===== لوحة العميد: اليوم + الأسابيع اللي فاتت ===== */
+  var deanState = { mode: 'day', anchor: null };
+
+  function weekStartOf(dateStr) {
+    var d = parseDate(dateStr);
+    return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()));
+  }
+  function addDays(dateStr, n) {
+    var d = parseDate(dateStr);
+    return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+  }
+  function buildRange(fromStr, toStr) {
+    var byClinic = {}, order = [], tot = [0, 0, 0, 0, 0, 0];
+    var cons = CONS.map(function () { return 0; });
+    var days = {};
+    (data && data.entries ? data.entries : []).forEach(function (e) {
+      if (!e || !e.date || e.date < fromStr || e.date > toStr) return;
+      var v = arr(e.values);
+      if (!byClinic[e.clinic]) { byClinic[e.clinic] = [0, 0, 0, 0, 0, 0]; order.push(e.clinic); }
+      var n = [num(v[0]), sum(v, 3, 14), num(v[1]), num(v[2]), sum(v, 14, 25), num(v[25])];
+      for (var i = 0; i < 6; i++) { byClinic[e.clinic][i] += n[i]; tot[i] += n[i]; }
+      days[e.date] = 1;
+    });
+    (data && data.consumables ? data.consumables : []).forEach(function (e) {
+      if (!e || !e.date || e.date < fromStr || e.date > toStr) return;
+      var v = arr(e.values);
+      for (var i = 0; i < CONS.length; i++) cons[i] += num(v[i]);
+    });
+    var rows = order.sort(function (a, b) { return CLINICS.indexOf(a) - CLINICS.indexOf(b); }).map(function (c) {
+      return { name: LABEL[c] || c, n: byClinic[c] };
+    });
+    return { rows: rows, tot: tot, cons: cons, days: Object.keys(days).length };
+  }
+
+  function periodLabel(fromStr, toStr) {
+    if (fromStr === toStr) return prettyDate(fromStr);
+    var a = parseDate(fromStr), b = parseDate(toStr);
+    if (a.getMonth() === b.getMonth()) return a.getDate() + ' — ' + b.getDate() + ' ' + MONTHS[b.getMonth()] + ' ' + b.getFullYear();
+    return a.getDate() + ' ' + MONTHS[a.getMonth()] + ' — ' + b.getDate() + ' ' + MONTHS[b.getMonth()] + ' ' + b.getFullYear();
+  }
+
+  function deanOverlay() {
+    var ov = document.getElementById('aiur-dean');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'aiur-dean';
+    ov.innerHTML = '<div class="aid-top">' +
+      '<button class="aid-btn p" id="aid-today">النهاردة</button>' +
+      '<button class="aid-btn nav" id="aid-prev" aria-label="السابق">‹</button>' +
+      '<button class="aid-period" id="aid-period">—</button>' +
+      '<button class="aid-btn nav" id="aid-next" aria-label="التالي">›</button>' +
+      '<button class="aid-btn" id="aid-close">إغلاق</button>' +
+      '<div class="aid-pick" id="aid-pick"></div></div>' +
+      '<div class="aid-wrap" id="aid-wrap"><div class="aiur-state">بيحمّل…</div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#aid-close').addEventListener('click', function () {
+      ov.classList.remove('on'); document.documentElement.style.overflow = '';
+    });
+    ov.querySelector('#aid-today').addEventListener('click', function () {
+      deanState.mode = 'day'; deanState.anchor = iso(new Date()); deanRender();
+    });
+    ov.querySelector('#aid-prev').addEventListener('click', function () { deanStep(-1); });
+    ov.querySelector('#aid-next').addEventListener('click', function () { deanStep(1); });
+    ov.querySelector('#aid-period').addEventListener('click', function () {
+      var p = ov.querySelector('#aid-pick');
+      p.classList.toggle('on');
+      if (p.classList.contains('on')) deanPickList();
+    });
+    return ov;
+  }
+
+  function deanStep(dir) {
+    if (deanState.mode === 'week') deanState.anchor = addDays(deanState.anchor, dir * 7);
+    else deanState.anchor = addDays(deanState.anchor, dir);
+    deanRender();
+  }
+
+  function deanPickList() {
+    var box = document.getElementById('aid-pick');
+    if (!box) return;
+    var today = iso(new Date());
+    var curWeek = weekStartOf(deanState.anchor || today);
+    var earliest = today;
+    (data && data.entries ? data.entries : []).forEach(function (e) {
+      if (e && e.date && e.date < earliest) earliest = e.date;
+    });
+    var ws = weekStartOf(earliest), out = '', guard = 0;
+    while (ws <= curWeek && guard < 400) {
+      var we = addDays(ws, 6);
+      var wk = weekInfo(ws).week;
+      out += '<button data-w="' + ws + '" class="' + (ws === curWeek ? 'cur' : '') + '">الأسبوع ' + wk + ' · ' + periodLabel(ws, we) + '</button>';
+      ws = addDays(ws, 7); guard++;
+    }
+    out += '<button data-w="day">يوم النهاردة</button>';
+    box.innerHTML = out;
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        var w = b.getAttribute('data-w');
+        if (w === 'day') { deanState.mode = 'day'; deanState.anchor = iso(new Date()); }
+        else { deanState.mode = 'week'; deanState.anchor = w; }
+        box.classList.remove('on');
+        deanRender();
+      });
+    });
+  }
+
+  function deanRender() {
+    var ov = deanOverlay();
+    var today = iso(new Date());
+    if (!deanState.anchor) deanState.anchor = today;
+    var from, to;
+    if (deanState.mode === 'week') { from = weekStartOf(deanState.anchor); to = addDays(from, 6); }
+    else { from = to = deanState.anchor; }
+    var r = buildRange(from, to);
+    var wk = weekInfo(from).week;
+    ov.querySelector('#aid-period').textContent = periodLabel(from, to);
+    ov.querySelector('#aid-next').disabled = (to >= today);
+    var wrap = ov.querySelector('#aid-wrap');
+
+    var F = ['جديد', 'متابعة', 'إجراء', 'انتهاء'], IX = [0, 2, 1, 4];
+    var four = '<div class="aid-4">';
+    for (var i = 0; i < 4; i++) four += '<div class="aid-f"><div class="l">' + F[i] + '</div><div class="v">' + r.tot[IX[i]] + '</div></div>';
+    four += '</div>';
+
+    var consCards = '<div class="aid-cons">';
+    for (var c = 0; c < CONS.length; c++) consCards += '<div class="aid-c"><div class="l">' + CONS[c] + '</div><div class="v">' + r.cons[c] + '</div></div>';
+    consCards += '</div>';
+
+    var tbl = '<table class="aid-tbl"><thead><tr><th>العيادة</th><th>جديد</th><th>إجراء</th><th>متابعة</th><th>توزيع</th><th>انتهاء</th><th>أشعة</th></tr></thead><tbody>';
+    if (!r.rows.length) tbl += '<tr><td colspan="7" style="text-align:center;color:#7a6a67;font-weight:400">مفيش تسجيل في الفترة دي.</td></tr>';
+    r.rows.forEach(function (row) {
+      tbl += '<tr><td>' + row.name + '</td>' + row.n.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
+    });
+    tbl += '</tbody></table>';
+
+    var head = '<div class="aiur-top"><div class="aiur-brand">' + tooth(17) + '<span>عيادات جامعة العلمين الدولية</span></div>' +
+      '<div class="aiur-meta"><b>لوحة العميد</b>كلية طب الفم والأسنان<br>الفصل الدراسي الأول 2026</div></div>' +
+      '<div class="aid-dl"><div class="aid-date">' + (deanState.mode === 'week' ? 'الأسبوع ' + wk : 'اليوم ' + AIU_ORD_[weekInfo(from).dayIdx - 1] + ' من الأسبوع ' + wk) + '</div>' +
+      '<button class="aid-chip" id="aid-wkchip">الأسبوع ' + wk + ' ›</button></div>' +
+      '<div class="aid-h1">' + (deanState.mode === 'week' ? 'الأسبوع ' + wk + ' · ' + periodLabel(from, to) : prettyDate(from)) + '</div>' +
+      '<div class="aiur-sub">' + r.rows.length + ' عيادة سجّلت · ' + r.days + ' يوم فيه تسجيل</div>';
+
+    wrap.innerHTML = head + four +
+      '<div class="aid-sec">مستهلكات ' + (deanState.mode === 'week' ? 'الأسبوع' : DAYS[parseDate(from).getDay()]) + '</div>' + consCards +
+      '<div class="aid-sec">توزيع الحالات على العيادات</div>' + tbl +
+      '<div class="aid-foot">المصدر: بيانات الشيت الحية · التقرير بيتبعت أوتوماتيك لما آخر عيادة تسجل يومها.</div>';
+
+    var chip = wrap.querySelector('#aid-wkchip');
+    if (chip) chip.addEventListener('click', function () {
+      deanState.mode = 'week'; deanState.anchor = from; deanRender();
+    });
+
+    ov.classList.add('on');
+    document.documentElement.style.overflow = 'hidden';
+  }
+
+  function deanOpen() {
+    var ov = deanOverlay();
+    if (!deanState.anchor) { deanState.mode = 'day'; deanState.anchor = iso(new Date()); }
+    ov.querySelector('#aid-wrap').innerHTML = '<div class="aiur-state">بيحمّل من الشيت…</div>';
+    ov.classList.add('on');
+    pull(false).then(function () { deanRender(); }, function () {
+      ov.querySelector('#aid-wrap').innerHTML = '<div class="aiur-state">مش قادر أجيب البيانات. اتأكد من النت.</div>';
+    });
+  }
+
+  /* ===== شريط حالة المدير (إضافة فوق شاشته — مش بديل لأي زرار) ===== */
+  var mgrReqCount = null;
+  function mgrReqs() {
+    var s = session();
+    if (!s || !s.token) return Promise.resolve(null);
+    return api({ action: 'editreq', op: 'list', token: s.token }).then(function (d) {
+      var l = (d && d.requests) || [];
+      return l.filter(function (r) { return r && r.status === 'pending'; }).length;
+    }, function () { return null; });
+  }
+
+  function mgrStrip() {
+    var el = document.getElementById('aiur-strip');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'aiur-strip'; el.className = 'aiur-strip';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function mgrStripRender() {
+    var el = mgrStrip();
+    el.classList.add('on');
+    if (!data) {
+      el.innerHTML = '<div class="r1"><span class="pct">…</span><span>بيحمّل من الشيت…</span></div>';
+      pull(false).then(function () { mgrStripRender(); }, function () {
+        el.innerHTML = '<div class="r1"><span class="warn">مش قادر أجيب البيانات</span></div>';
+      });
+      return;
+    }
+    var today = iso(new Date());
+    var b = build(today);
+    var done = {};
+    b.rows.forEach(function (r) { done[r.name] = 1; });
+    var missing = CLINICS.filter(function (c) { return !done[c] && !done[LABEL[c] || c]; });
+    var pct = Math.round(b.rows.length / CLINICS.length * 100);
+    var who = b.rows.map(function (r) { return r.name; }).join(' · ');
+    var miss = missing.map(function (c) { return LABEL[c] || c; }).join(' · ');
+    var req = (mgrReqCount === null ? '—' : mgrReqCount);
+    el.classList.add('on');
+    el.innerHTML =
+      '<div class="r1"><span class="pct">' + pct + '%</span><span class="bar"><i style="width:' + pct + '%"></i></span>' +
+      '<span>' + b.rows.length + ' من ' + CLINICS.length + ' عيادة</span>' +
+      '<span class="k">جديد ' + b.tot[0] + ' · إجراء ' + b.tot[1] + ' · متابعة ' + b.tot[2] + ' · انتهاء ' + b.tot[4] + '</span></div>' +
+      '<div class="r2">سجلوا: ' + (who || 'لسه مفيش') + '<br>' +
+      (missing.length ? 'ما سجلوش: <span class="warn">' + miss + '</span><br>' : '') +
+      'طلبات تعديل معلقة: <span class="k">' + req + '</span></div>';
+    el.style.top = dockTop() + 'px';
   }
 
   function boot() {
