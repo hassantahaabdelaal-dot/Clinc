@@ -319,6 +319,15 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
+
+
+
+
+
+
+
 <script id="aiu-guard">
 /* aiu-guard v1 — pre-save guard: future date + all-zeros day.
    Shows the reason before anything is saved; the server enforces the same two rules. */
@@ -426,7 +435,6 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 })();
 
 </script>
-
 
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
@@ -629,6 +637,45 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aid-pick button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #f2eeec;font:inherit;font-size:12.5px;padding:10px 12px;color:#4d3533;cursor:pointer}'
     + '.aid-pick button.cur{background:#f4f8f7;font-weight:700;color:#2f5a52}'
     + '.aid-foot{margin-top:18px;font-size:11px;color:#6b7a88;line-height:1.8}'
+    + '.aiur-wk{display:flex;align-items:center;gap:6px;position:relative;margin:10px 0 0;padding:0}'
+    + '.aiur-wk .wk-btn{font:inherit;font-size:12px;font-weight:700;padding:6px 10px;border-radius:9px;border:1px solid #cfd8d5;background:#fff;color:#2f5a52;cursor:pointer;white-space:nowrap}'
+    + '.aiur-wk .wk-btn[disabled]{opacity:.35}'
+    + '.aiur-wk .wk-chip{flex:1;text-align:center;font:inherit;font-size:12.5px;font-weight:700;color:#2f5a52;background:#eaf3f0;border:1px solid #cfe3dd;border-radius:20px;padding:6px 10px;cursor:pointer;font-family:inherit}'
+    + '.aiur-wk-pick{position:fixed;z-index:140;background:#fff;border:1px solid #4d35331f;border-radius:12px;box-shadow:0 10px 26px #2f5a5226;max-height:56vh;overflow:auto;display:none}'
+    + '.aiur-wk-pick.on{display:block}'
+    + '.aiur-wk-pick button{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #f2eeec;font:inherit;font-size:12.5px;padding:10px 12px;color:#4d3533;cursor:pointer}'
+    + '.aiur-wk-pick button.cur{background:#f4f8f7;font-weight:700;color:#2f5a52}'
+    + '#aiur-mwk{position:fixed;inset:0;z-index:95;background:#fff;overflow:auto;display:none;-webkit-overflow-scrolling:touch}'
+    + '#aiur-mwk.on{display:block}'
+    + '.aiur-ring{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:10px 12px;background:#fff;border:1px solid #eceae8;border-radius:16px;cursor:pointer;box-shadow:0 2px 10px #2f5a5210}'
+    + '.aiur-ring .rg{position:relative;flex:none;display:flex;align-items:center;justify-content:center}'
+    + '.aiur-ring .rg-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#2f5a52}'
+    + '.aiur-ring .rg-n span{font-size:9.5px;color:#7a6a67;font-weight:700}'
+    + '.aiur-ring .rg-t{flex:1;font-size:12.5px;font-weight:700;color:#4d3533;line-height:1.5}'
+    + '.aiur-ring .rg-t span{font-weight:500;font-size:11px;color:#7a6a67}'
+    + 'body.aiur-mgr .sm6-date{display:none!important}'
+    + '.aiur-rep-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 12px;border-radius:12px;border:1px solid #cfe3dd;background:#eaf3f0;color:#2f5a52;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}'
+    + '#aiur-rep{position:fixed;inset:0;z-index:150;background:#f6f1ea;overflow:auto;display:none}'
+    + '#aiur-rep.on{display:block}'
+    + '.aiur-rep-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;padding:9px 10px;background:#fff;border-bottom:1px solid #eee6dd}'
+    + '.aiur-rep-top .wk-btn{font:inherit;font-size:12px;font-weight:700;padding:7px 11px;border-radius:9px;border:1px solid #cfd8d5;background:#fff;color:#2f5a52;cursor:pointer;white-space:nowrap}'
+    + '.aiur-rep-top .wk-btn.p{background:#2f5a52;border-color:#2f5a52;color:#fff}'
+    + '.aiur-rep-ttl{flex:1;font-size:12.5px;font-weight:700;color:#4d3533;text-align:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+    + '.aiur-rep-body{padding:12px}'
+    + '.aiur-rep-body img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 8px 24px #2f5a5220}'
+    + '.aiur-rep-hint{margin:10px 2px 26px;font-size:12px;color:#7a6a67;text-align:center;line-height:1.7}'
+    + '#aiur-ring-ov{position:fixed;inset:0;z-index:130;background:#fff;overflow:auto;display:none}'
+    + '#aiur-ring-ov.on{display:block}'
+    + '.aiur-rw{max-width:820px;margin:0 auto;padding:14px 14px 40px;color:#4d3533}'
+    + '.aiur-rw h3{font-size:15px;margin:18px 0 8px}'
+    + '.aiur-rw .chips{display:flex;flex-wrap:wrap;gap:6px}'
+    + '.aiur-rw .chip{font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;background:#eaf3f0;color:#2f5a52;border:1px solid #cfe3dd}'
+    + '.aiur-rw .chip.no{background:#fdf1ee;color:#b3541e;border-color:#f0d6cc}'
+    + '.aiur-conf{position:fixed;left:10px;right:10px;z-index:75;display:none;align-items:center;gap:9px;padding:11px 14px;background:#f2f8f6;border:1px solid #cfe3dd;border-radius:14px;box-shadow:0 10px 26px #2f5a5226;opacity:0;transform:translateY(-6px);transition:opacity .35s ease,transform .35s ease}'
+    + '.aiur-conf.on{display:flex;opacity:1;transform:none}'
+    + '.aiur-conf .tick{width:24px;height:24px;border-radius:50%;background:#73a89a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none;animation:aiuPop .45s ease}'
+    + '.aiur-conf .tx{font-size:13px;font-weight:700;color:#2f5a52}'
+    + '@keyframes aiuPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}'
     + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
     + '#aiur-ov{position:static;display:block!important;overflow:visible}@page{size:A4;margin:10mm}}';
 
@@ -869,6 +916,29 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       mgrStripRender();
       if (mgrReqCount === null) mgrReqs().then(function (n) { if (n !== null) { mgrReqCount = n; mgrStripRender(); } });
     } else if (strip) { strip.classList.remove('on'); }
+    if (role === 'مدير') {
+      document.body.classList.add('aiur-mgr');
+      placeWeekCtl(); placeRepBtn(); mgrWeekSync(); mgrRingRender(); repLabel();
+    }
+    else {
+      document.body.classList.remove('aiur-mgr');
+      var wkc = document.getElementById('aiur-wk');
+      if (wkc && wkc.parentElement) wkc.parentElement.removeChild(wkc);
+      var wkp = document.getElementById('aiur-wk-pick');
+      if (wkp) wkp.classList.remove('on');
+      var rge = document.getElementById('aiur-ring');
+      if (rge && rge.parentElement) rge.parentElement.removeChild(rge);
+      var rpb = document.getElementById('aiur-rep-btn');
+      if (rpb && rpb.parentElement) rpb.parentElement.removeChild(rpb);
+      var rpo = document.getElementById('aiur-rep');
+      if (rpo) rpo.classList.remove('on');
+    }
+    if (role === 'مشرف' && show) {
+      showConf();
+      if (!clinicStreak().today && !confTimer) {
+        confTimer = setTimeout(function () { confTimer = null; pull(true).then(function () { sync(); }, function () { }); }, 20000);
+      }
+    }
     if (show) maybeAuto();
   }
 
@@ -945,7 +1015,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
         : '<div class="l1">عيادتك <span class="teal">لسه ما سجلتش</span> النهاردة</div>' +
           '<div class="l2">أول ما تسجل هتلاقي أرقامها هنا · للقراءة فقط</div>';
       sheet.innerHTML = '<img class="wm" src="wm-aiu.png" alt="">' + top +
-        '<div class="aiur-h1">عيادة ' + nm + '</div>' +
+        '<div class="aiur-h1">' + nm + '</div>' +
         '<div class="aiur-sub">تقرير ' + prettyDate(dateStr) + ' · اليوم ' +
         ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'][b.week.dayIdx - 1] +
         ' من الأسبوع ' + b.week.week + '</div>' +
@@ -953,7 +1023,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
         '<div class="aiur-ban"><div class="cc">' + tooth(20, '#73a89a', 1.5) + '</div><div class="tx">' + ban + '</div></div>' +
         (n ? '<div class="aiur-sec">حالات عيادتك ' + dayName + '</div>' + caseCards : '') +
         '<div class="aiur-sec">مستهلكات عيادتك ' + dayName + '</div>' + conCards +
-        '<div class="aiur-foot"><span>المصدر: بيانات الشيت الحية — عيادة ' + nm + '</span>' +
+        '<div class="aiur-foot"><span>المصدر: بيانات الشيت الحية — ' + nm + '</span>' +
         '<span>إجمالي المستهلكات ' + b.conTotal + '</span></div>';
       return;
     }
@@ -1182,6 +1252,510 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     ov.classList.add('on');
     pull(false).then(function () { deanRender(); }, function () {
       ov.querySelector('#aid-wrap').innerHTML = '<div class="aiur-state">مش قادر أجيب البيانات. اتأكد من النت.</div>';
+    });
+  }
+
+  /* ===== عيادة: سطر تأكيد بعد التسجيل + عدد الأيام المتتالية ===== */
+  var confTimer = null;
+  function liveData() {
+    var d = null;
+    try { d = (window.AIU && window.AIU.dataGet) ? window.AIU.dataGet() : null; } catch (e) { d = null; }
+    return d || data || {};
+  }
+  /* نسخة واحدة من السجلات: بنجمع اللي في الشيت مع اللي التطبيق شايفه، وناخد الأحدث */
+  function allEntries() {
+    var by = {};
+    function add(list) {
+      (list || []).forEach(function (e) {
+        if (!e || !e.clinic || !e.date) return;
+        var k = e.clinic + '|' + e.date;
+        var t = e.at ? new Date(e.at).getTime() : 0;
+        if (!by[k] || t >= (by[k]._t || 0)) { var c = {}; for (var p in e) c[p] = e[p]; c._t = t; by[k] = c; }
+      });
+    }
+    add(data && data.entries);
+    add(liveData().entries);
+    var out = [];
+    for (var k in by) if (by.hasOwnProperty(k)) out.push(by[k]);
+    return out;
+  }
+  function clinicStreak() {
+    var sc = scopeClinic();
+    var have = {};
+    allEntries().forEach(function (e) { if (e.clinic === sc && e.date) have[e.date] = 1; });
+    var n = 0, ds = iso(new Date());
+    for (var i = 0; i < 60; i++) {
+      var dow = parseDate(ds).getDay();
+      if (dow !== 5 && dow !== 6) {
+        if (!have[ds]) break;
+        n++;
+      }
+      ds = addDays(ds, -1);
+    }
+    return { n: n, today: !!have[iso(new Date())] };
+  }
+  function confEl() {
+    var el = document.getElementById('aiur-conf');
+    if (!el) { el = document.createElement('div'); el.id = 'aiur-conf'; el.className = 'aiur-conf'; document.body.appendChild(el); }
+    return el;
+  }
+  function showConf() {
+    var st = clinicStreak();
+    if (!st.today || st.n < 1) return;
+    var key = 'aiu-conf-' + iso(new Date());
+    try { if (sessionStorage.getItem(key) === '1') return; sessionStorage.setItem(key, '1'); } catch (e) { }
+    var el = confEl();
+    el.innerHTML = '<span class="tick">✓</span><span class="tx">تم — سجلت ' + st.n + (st.n === 1 ? ' يوم' : ' أيام') + ' على التوالي</span>';
+    el.style.top = (dockTop() + 86) + 'px';
+    el.classList.add('on');
+    setTimeout(function () { el.classList.remove('on'); }, 8000);
+  }
+
+  /* ===== المدير: حلقة تقدم فوق «ملخص اليوم» بدل النص العددي ===== */
+  function mgrRingEl() {
+    var el = document.getElementById('aiur-ring');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'aiur-ring'; el.className = 'aiur-ring';
+      el.addEventListener('click', function () { mgrRingSheet(); });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function mgrRingCount() {
+    var b = build(iso(new Date()));
+    var done = {};
+    b.rows.forEach(function (r) { done[r.name] = 1; });
+    var reg = [], miss = [];
+    CLINICS.forEach(function (c) { var nm = LABEL[c] || c; if (done[nm]) reg.push(nm); else miss.push(nm); });
+    return { reg: reg, miss: miss, pct: Math.round(reg.length / CLINICS.length * 100) };
+  }
+  function mgrRingRender() {
+    var sm6 = document.querySelector('.sm6');
+    var el = mgrRingEl();
+    if (!sm6 || !sm6.parentElement) { if (el.parentElement) el.parentElement.removeChild(el); return; }
+    var c = mgrRingCount();
+    var dash = (113.1 * c.pct / 100).toFixed(1);
+    var html = '<div class="rg"><svg viewBox="0 0 44 44" width="52" height="52">' +
+      '<circle cx="22" cy="22" r="18" fill="none" stroke="#ece7e4" stroke-width="5"/>' +
+      '<circle cx="22" cy="22" r="18" fill="none" stroke="#73a89a" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + dash + ' 113.1" transform="rotate(-90 22 22)"/>' +
+      '</svg><div class="rg-n">' + c.reg.length + '<span>/12</span></div></div>' +
+      '<div class="rg-t">عيادة سجلت النهاردة<br><span>اضغط تشوف مين سجل ومين لسه</span></div>';
+    if (el.innerHTML !== html) el.innerHTML = html;
+    if (sm6.previousElementSibling !== el) sm6.parentElement.insertBefore(el, sm6);
+  }
+  function mgrRingSheet() {
+    var ov = document.getElementById('aiur-ring-ov');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'aiur-ring-ov';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t && (t.id === 'aiur-ring-close' || t.id === 'aiur-ring-ov')) ov.classList.remove('on');
+      });
+    }
+    var c = mgrRingCount();
+    ov.innerHTML = '<div class="aid-top"><button class="aid-btn p" id="aiur-ring-close">إغلاق</button>' +
+      '<div class="aid-period">تسجيل عيادات النهاردة</div></div>' +
+      '<div class="aiur-rw">' +
+      '<h3>سجلوا (' + c.reg.length + ')</h3><div class="chips">' +
+      (c.reg.length ? c.reg.map(function (n) { return '<span class="chip">' + n + '</span>'; }).join('') : '<span class="chip no">لسه مفيش</span>') +
+      '</div><h3>ما سجلوش (' + c.miss.length + ')</h3><div class="chips">' +
+      (c.miss.length ? c.miss.map(function (n) { return '<span class="chip no">' + n + '</span>'; }).join('') : '<span class="chip">كل العيادات سجلت</span>') +
+      '</div></div>';
+    ov.classList.add('on');
+  }
+
+  /* ===== المدير: شريط الأسبوع تحت كارت «ملخص اليوم» (إضافة، مش بديل لحاجة) ===== */
+  /* ===== صورة تقرير الأسبوع (زرار للمدير) ===== */
+  var REP_FONT = '"SF Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif';
+  var repState = { blob: null, name: '', week: 0, url: '' };
+
+  function mgrRepBtn() {
+    var el = document.getElementById('aiur-rep-btn');
+    if (el) return el;
+    el = document.createElement('button');
+    el.id = 'aiur-rep-btn'; el.type = 'button'; el.className = 'aiur-rep-btn';
+    el.addEventListener('click', function () { mgrRepOpen(); });
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function placeRepBtn() {
+    var el = mgrRepBtn();
+    var anchor = document.getElementById('aiur-wk') || document.querySelector('.sm6');
+    if (!anchor || !anchor.parentElement) { if (el.parentElement) el.parentElement.removeChild(el); return; }
+    if (anchor.nextElementSibling !== el) anchor.parentElement.insertBefore(el, anchor.nextSibling);
+  }
+
+  function repLabel() {
+    var el = document.getElementById('aiur-rep-btn');
+    if (el) el.textContent = 'تقرير الأسبوع ' + weekInfo(mgrWeekSel()).week + ' — صورة للمشاركة';
+  }
+
+  function mgrRepSheet() {
+    var ov = document.getElementById('aiur-rep');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'aiur-rep';
+    ov.innerHTML = '<div class="aiur-rep-top">' +
+      '<button type="button" class="wk-btn" id="rep-close">إغلاق</button>' +
+      '<span class="aiur-rep-ttl" id="rep-ttl">تقرير الأسبوع</span>' +
+      '<button type="button" class="wk-btn p" id="rep-share">مشاركة</button>' +
+      '<button type="button" class="wk-btn" id="rep-dl">تنزيل</button>' +
+      '</div><div class="aiur-rep-body" id="rep-body"></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#rep-close').addEventListener('click', function () {
+      ov.classList.remove('on'); document.documentElement.style.overflow = '';
+    });
+    ov.querySelector('#rep-dl').addEventListener('click', repDownload);
+    ov.querySelector('#rep-share').addEventListener('click', repShare);
+    return ov;
+  }
+
+  function repDownload() {
+    if (!repState.blob) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(repState.blob);
+    a.download = repState.name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); if (a.parentElement) a.parentElement.removeChild(a); }, 4000);
+  }
+
+  function repShare() {
+    if (!repState.blob) return;
+    var file = null;
+    try { file = new File([repState.blob], repState.name, { type: 'image/png' }); } catch (e) { file = null; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'تقرير الأسبوع ' + repState.week }).catch(function () { });
+      return;
+    }
+    repDownload();
+    var h = document.getElementById('rep-hint');
+    if (h) h.textContent = 'الصورة نزلت على جهازك — ابعتها على واتساب من الصور.';
+  }
+
+  function repCount(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + ' ' + few;
+    return n + ' ' + many;
+  }
+
+  function repDraw() {
+    var ws = mgrWeekSel(), we = addDays(ws, 6), wk = weekInfo(ws).week;
+    var r = buildRange(ws, we);
+    var W = 1080, PAD = 44, CW = W - PAD * 2;
+    var cons = [];
+    for (var i = 0; i < CONS.length; i++) if (r.cons[i] > 0) cons.push([CONS[i], r.cons[i]]);
+    var consRows = Math.max(1, Math.ceil(cons.length / 3));
+    var headH = 52, rowH = 54, nRows = Math.max(r.rows.length, 1);
+    var yFig = 226, ySec1 = yFig + 128 + 46, yTbl = ySec1 + 44;
+    var ySec2 = yTbl + headH + (nRows + 1) * rowH + 46, yCons = ySec2 + 42;
+    var consH = consRows * 36 + 26, yFoot = yCons + consH + 42, H = yFoot + 76;
+    var cv = document.createElement('canvas'), sc = 2;
+    cv.width = W * sc; cv.height = H * sc;
+    var x = cv.getContext('2d');
+    x.scale(sc, sc);
+    x.direction = 'rtl';
+    x.textBaseline = 'middle';
+    function rr(x0, y0, w, h, rad, fill, stroke) {
+      var a = Math.min(rad, h / 2, w / 2);
+      x.beginPath();
+      x.moveTo(x0 + a, y0); x.lineTo(x0 + w - a, y0); x.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + a);
+      x.lineTo(x0 + w, y0 + h - a); x.quadraticCurveTo(x0 + w, y0 + h, x0 + w - a, y0 + h);
+      x.lineTo(x0 + a, y0 + h); x.quadraticCurveTo(x0, y0 + h, x0, y0 + h - a);
+      x.lineTo(x0, y0 + a); x.quadraticCurveTo(x0, y0, x0 + a, y0);
+      x.closePath();
+      if (fill) { x.fillStyle = fill; x.fill(); }
+      if (stroke) { x.strokeStyle = stroke; x.lineWidth = 1; x.stroke(); }
+    }
+    function tx(str, size, weight, color, align, px, py) {
+      x.font = weight + ' ' + size + 'px ' + REP_FONT;
+      x.fillStyle = color; x.textAlign = align; x.fillText(str, px, py);
+    }
+    x.fillStyle = '#f6f1ea'; x.fillRect(0, 0, W, H);
+    /* الهيدر */
+    x.fillStyle = '#2f5a52'; x.fillRect(0, 0, W, 196);
+    x.fillStyle = '#3d6b62'; x.fillRect(0, 188, W, 8);
+    tx('عيادات جامعة العلمين الدولية', 36, '700', '#ffffff', 'right', W - PAD, 76);
+    tx('كلية طب الفم والأسنان · الفصل الدراسي الأول 2026', 22, '400', '#c9ded8', 'right', W - PAD, 122);
+    tx('الأسبوع ' + wk, 40, '700', '#ffffff', 'left', PAD, 74);
+    tx(periodLabel(ws, we), 21, '400', '#c9ded8', 'left', PAD, 120);
+    /* الأرقام الأربعة */
+    var F = ['جديد', 'متابعة', 'إجراء', 'انتهاء'], IX = [0, 2, 1, 4];
+    var gap = 16, bw = (CW - gap * 3) / 4;
+    for (var k = 0; k < 4; k++) {
+      var bx = PAD + k * (bw + gap);
+      rr(bx, yFig, bw, 128, 18, '#ffffff', '#e7e0d8');
+      tx(F[k], 20, '400', '#8a7a76', 'center', bx + bw / 2, yFig + 40);
+      tx(String(r.tot[IX[k]]), 44, '700', '#2f5a52', 'center', bx + bw / 2, yFig + 88);
+    }
+    /* عنوان الجدول */
+    tx('توزيع الحالات على العيادات', 24, '700', '#4d3533', 'right', W - PAD, ySec1);
+    tx(repCount(r.rows.length, 'عيادة واحدة سجّلت', 'عيادتين سجّلوا', 'عيادات سجّلت', 'عيادة سجّلت') + ' · ' + repCount(r.days, 'يوم واحد فيه تسجيل', 'يومين فيه تسجيل', 'أيام فيها تسجيل', 'يوم فيه تسجيل'), 18, '400', '#8a7a76', 'left', PAD, ySec1);
+    /* الجدول */
+    var cols = ['جديد', 'إجراء', 'متابعة', 'توزيع', 'انتهاء', 'أشعة'];
+    var cw0 = Math.round(CW * 0.28), cwn = Math.round((CW - cw0) / 6);
+    function colX(j) { return PAD + cw0 + j * cwn; }
+    rr(PAD, yTbl, CW, headH, 12, '#eaf3f0', '#d7e6e1');
+    tx('العيادة', 20, '700', '#2f5a52', 'right', PAD + cw0 - 14, yTbl + headH / 2);
+    for (var j = 0; j < 6; j++) tx(cols[j], 19, '700', '#2f5a52', 'center', colX(j) + cwn / 2, yTbl + headH / 2);
+    var yy = yTbl + headH;
+    if (!r.rows.length) {
+      rr(PAD, yy, CW, rowH, 0, '#ffffff');
+      tx('مفيش تسجيل في الأسبوع ده.', 20, '400', '#8a7a76', 'center', PAD + CW / 2, yy + rowH / 2);
+      yy += rowH;
+    }
+    r.rows.forEach(function (row, ri) {
+      rr(PAD, yy, CW, rowH, 0, ri % 2 ? '#fbf8f4' : '#ffffff');
+      tx(row.name, 21, '700', '#4d3533', 'right', PAD + cw0 - 14, yy + rowH / 2);
+      for (var j2 = 0; j2 < 6; j2++) tx(String(row.n[j2]), 21, '400', '#4d3533', 'center', colX(j2) + cwn / 2, yy + rowH / 2);
+      yy += rowH;
+    });
+    rr(PAD, yy, CW, rowH, 0, '#f2ede6');
+    tx('الإجمالي', 21, '700', '#2f5a52', 'right', PAD + cw0 - 14, yy + rowH / 2);
+    for (var j3 = 0; j3 < 6; j3++) tx(String(r.tot[j3]), 21, '700', '#2f5a52', 'center', colX(j3) + cwn / 2, yy + rowH / 2);
+    /* المستهلكات */
+    tx('المستهلكات', 24, '700', '#4d3533', 'right', W - PAD, ySec2);
+    rr(PAD, yCons, CW, consH, 16, '#ffffff', '#e7e0d8');
+    if (!cons.length) {
+      tx('مفيش مستهلكات مسجلة الأسبوع ده.', 20, '400', '#8a7a76', 'center', PAD + CW / 2, yCons + consH / 2);
+    } else {
+      var cwid = Math.floor((CW - 48) / 3);
+      cons.forEach(function (c, ci) {
+        var col = ci % 3, rw = Math.floor(ci / 3);
+        var cright = PAD + CW - 24 - col * cwid;
+        var cy = yCons + 26 + rw * 36;
+        x.font = '400 19px ' + REP_FONT;
+        var nw = x.measureText(c[0]).width;
+        tx(String(c[1]), 20, '700', '#2f5a52', 'right', cright - nw - 9, cy);
+        tx(c[0], 19, '400', '#7a6a67', 'right', cright, cy);
+      });
+    }
+    /* الفوتر */
+    x.strokeStyle = '#e2dbd2'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(PAD, yFoot - 18); x.lineTo(W - PAD, yFoot - 18); x.stroke();
+    var now = new Date();
+    var hh = now.getHours(), mm = now.getMinutes();
+    var stamp = 'اتعمل في ' + now.getDate() + ' ' + MONTHS[now.getMonth()] + ' ' + now.getFullYear() + ' · ' + (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    tx('عيادات جامعة العلمين الدولية · تقرير الأسبوع ' + wk, 19, '700', '#4d3533', 'right', W - PAD, yFoot + 8);
+    tx(stamp, 17, '400', '#8a7a76', 'left', PAD, yFoot + 8);
+    return { cv: cv, week: wk };
+  }
+
+  function mgrRepOpen() {
+    var ov = mgrRepSheet();
+    var body = ov.querySelector('#rep-body');
+    body.innerHTML = '<div class="aiur-state">بيجهّز الصورة…</div>';
+    ov.classList.add('on');
+    document.documentElement.style.overflow = 'hidden';
+    pull(false).then(function () {
+      var out = repDraw();
+      var cv = out.cv;
+      repState.week = out.week;
+      repState.name = 'aiu-week-' + out.week + '.png';
+      var show = function (blob) {
+        repState.blob = blob;
+        var url = URL.createObjectURL(blob);
+        if (repState.url) { try { URL.revokeObjectURL(repState.url); } catch (e) { } }
+        repState.url = url;
+        ov.querySelector('#rep-ttl').textContent = 'تقرير الأسبوع ' + out.week;
+        body.innerHTML = '<img id="rep-img" alt="تقرير الأسبوع ' + out.week + '" src="' + url + '">' +
+          '<div class="aiur-rep-hint" id="rep-hint">صورة جاهزة للمشاركة — تنزيل أو مشاركة على واتساب.</div>';
+      };
+      if (cv.toBlob) cv.toBlob(function (b) { if (b) show(b); }, 'image/png');
+      else show(null);
+    }, function () {
+      body.innerHTML = '<div class="aiur-state">مش قادر أجيب البيانات. اتأكد من النت.</div>';
+    });
+  }
+
+
+  var mgrWeek = { ws: null };
+
+  function curWeekStart() { return weekStartOf(iso(new Date())); }
+  function mgrWeekSel() { return mgrWeek.ws || curWeekStart(); }
+
+  function mgrWeekCtl() {
+    var el = document.getElementById('aiur-wk');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'aiur-wk'; el.className = 'aiur-wk';
+    el.innerHTML = '<button type="button" class="wk-btn" id="aiur-wk-today">النهاردة</button>' +
+      '<button type="button" class="wk-btn" id="aiur-wk-prev" aria-label="الأسبوع السابق">‹</button>' +
+      '<button type="button" class="wk-chip" id="aiur-wk-chip">—</button>' +
+      '<button type="button" class="wk-btn" id="aiur-wk-next" aria-label="الأسبوع التالي">›</button>';
+    document.body.appendChild(el);
+    if (!document.getElementById('aiur-wk-pick')) {
+      var pk = document.createElement('div');
+      pk.id = 'aiur-wk-pick'; pk.className = 'aiur-wk-pick';
+      document.body.appendChild(pk);
+    }
+    el.querySelector('#aiur-wk-today').addEventListener('click', function () {
+      mgrWeek.ws = null; mgrWeekSync(); closeMgrWeek();
+    });
+    el.querySelector('#aiur-wk-prev').addEventListener('click', function () { mgrWeekStep(-1); });
+    el.querySelector('#aiur-wk-next').addEventListener('click', function () { mgrWeekStep(1); });
+    el.querySelector('#aiur-wk-chip').addEventListener('click', function () {
+      var p = document.getElementById('aiur-wk-pick');
+      if (!p) return;
+      if (p.classList.contains('on')) { p.classList.remove('on'); return; }
+      mgrWeekPickOpen();
+    });
+    return el;
+  }
+
+  function placeWeekCtl() {
+    var el = mgrWeekCtl();
+    var sm6 = document.querySelector('.sm6');
+    if (!sm6 || !sm6.parentElement) { if (el.parentElement) el.parentElement.removeChild(el); return false; }
+    if (sm6.nextElementSibling !== el) sm6.parentElement.insertBefore(el, sm6.nextSibling);
+    return true;
+  }
+
+  function mgrWeekSync() {
+    var el = document.getElementById('aiur-wk');
+    if (!el) return;
+    var ws = mgrWeekSel();
+    el.querySelector('#aiur-wk-chip').textContent = 'الأسبوع ' + weekInfo(ws).week + ' ›';
+    el.querySelector('#aiur-wk-next').disabled = (ws >= curWeekStart());
+    el.querySelector('#aiur-wk-prev').disabled = false;
+  }
+
+  function mgrWeekStep(dir) {
+    var ws = addDays(mgrWeekSel(), dir * 7);
+    if (ws > curWeekStart()) return;
+    mgrWeek.ws = ws; mgrWeekSync(); mgrWeekOpen();
+  }
+
+  function mgrWeekPickOpen() {
+    var box = document.getElementById('aiur-wk');
+    var p = document.getElementById('aiur-wk-pick');
+    if (!box || !p) return;
+    var r = box.getBoundingClientRect();
+    p.style.top = Math.round(r.bottom + 6) + 'px';
+    p.style.left = Math.round(r.left) + 'px';
+    p.style.width = Math.round(r.width) + 'px';
+    p.classList.add('on');
+    mgrWeekPickInto(p);
+  }
+
+  function mgrWeekPickInto(box) {
+    if (!box) return;
+    var today = iso(new Date());
+    var cur = curWeekStart();
+    var earliest = today;
+    (data && data.entries ? data.entries : []).forEach(function (e) {
+      if (e && e.date && e.date < earliest) earliest = e.date;
+    });
+    var ws = weekStartOf(earliest), out = '', guard = 0;
+    while (ws <= cur && guard < 400) {
+      var we = addDays(ws, 6);
+      out += '<button type="button" data-w="' + ws + '" class="' + (ws === mgrWeekSel() ? 'cur' : '') + '">الأسبوع ' +
+        weekInfo(ws).week + ' · ' + periodLabel(ws, we) + '</button>';
+      ws = addDays(ws, 7); guard++;
+    }
+    out += '<button type="button" data-w="day">يوم النهاردة</button>';
+    box.innerHTML = out;
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        var w = b.getAttribute('data-w');
+        box.classList.remove('on');
+        if (w === 'day') { mgrWeek.ws = null; mgrWeekSync(); closeMgrWeek(); return; }
+        mgrWeek.ws = w; mgrWeekSync(); mgrWeekOpen();
+      });
+    });
+  }
+
+  function mgrWeekOverlay() {
+    var ov = document.getElementById('aiur-mwk');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'aiur-mwk';
+    ov.innerHTML = '<div class="aid-top">' +
+      '<button class="aid-btn p" id="mwk-today">النهاردة</button>' +
+      '<button class="aid-btn nav" id="mwk-prev" aria-label="السابق">‹</button>' +
+      '<button class="aid-period" id="mwk-period">—</button>' +
+      '<button class="aid-btn nav" id="mwk-next" aria-label="التالي">›</button>' +
+      '<button class="aid-btn" id="mwk-close">إغلاق</button>' +
+      '<div class="aid-pick" id="mwk-pick"></div></div>' +
+      '<div class="aid-wrap" id="mwk-wrap"><div class="aiur-state">بيحمّل…</div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#mwk-close').addEventListener('click', closeMgrWeek);
+    ov.querySelector('#mwk-today').addEventListener('click', function () {
+      mgrWeek.ws = null; mgrWeekSync(); closeMgrWeek();
+    });
+    ov.querySelector('#mwk-prev').addEventListener('click', function () { mgrWeekStep(-1); });
+    ov.querySelector('#mwk-next').addEventListener('click', function () { mgrWeekStep(1); });
+    ov.querySelector('#mwk-period').addEventListener('click', function () {
+      var p = ov.querySelector('#mwk-pick');
+      p.classList.toggle('on');
+      if (p.classList.contains('on')) mgrWeekPickInto(p);
+    });
+    return ov;
+  }
+
+  function closeMgrWeek() {
+    var ov = document.getElementById('aiur-mwk');
+    if (ov) ov.classList.remove('on');
+    document.documentElement.style.overflow = '';
+    var p = document.getElementById('aiur-wk-pick');
+    if (p) p.classList.remove('on');
+  }
+
+  function mgrWeekRender() {
+    var ov = mgrWeekOverlay();
+    var ws = mgrWeekSel(), we = addDays(ws, 6), wk = weekInfo(ws).week;
+    var r = buildRange(ws, we);
+    ov.querySelector('#mwk-period').textContent = periodLabel(ws, we);
+    ov.querySelector('#mwk-next').disabled = (ws >= curWeekStart());
+    var wrap = ov.querySelector('#mwk-wrap');
+
+    var F = ['جديد', 'متابعة', 'إجراء', 'انتهاء'], IX = [0, 2, 1, 4];
+    var four = '<div class="aid-4">';
+    for (var i = 0; i < 4; i++) four += '<div class="aid-f"><div class="l">' + F[i] + '</div><div class="v">' + r.tot[IX[i]] + '</div></div>';
+    four += '</div>';
+
+    var consCards = '<div class="aid-cons">';
+    for (var c = 0; c < CONS.length; c++) consCards += '<div class="aid-c"><div class="l">' + CONS[c] + '</div><div class="v">' + r.cons[c] + '</div></div>';
+    consCards += '</div>';
+
+    var tbl = '<table class="aid-tbl"><thead><tr><th>العيادة</th><th>جديد</th><th>إجراء</th><th>متابعة</th><th>توزيع</th><th>انتهاء</th><th>أشعة</th></tr></thead><tbody>';
+    if (!r.rows.length) tbl += '<tr><td colspan="7" style="text-align:center;color:#7a6a67;font-weight:400">مفيش تسجيل في الأسبوع ده.</td></tr>';
+    r.rows.forEach(function (row) {
+      tbl += '<tr><td>' + row.name + '</td>' + row.n.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
+    });
+    tbl += '</tbody></table>';
+
+    var head = '<div class="aiur-top"><div class="aiur-brand">' + tooth(17) + '<span>عيادات جامعة العلمين الدولية</span></div>' +
+      '<div class="aiur-meta"><b>لوحة المدير</b>كلية طب الفم والأسنان<br>الفصل الدراسي الأول 2026</div></div>' +
+      '<div class="aid-dl"><div class="aid-date">الأسبوع ' + wk + '</div>' +
+      '<button class="aid-chip" id="mwk-chip">الأسبوع ' + wk + ' ›</button></div>' +
+      '<div class="aid-h1">الأسبوع ' + wk + ' · ' + periodLabel(ws, we) + '</div>' +
+      '<div class="aiur-sub">' + r.rows.length + ' عيادة سجّلت · ' + r.days + ' يوم فيه تسجيل</div>';
+
+    wrap.innerHTML = head + four +
+      '<div class="aid-sec">مستهلكات الأسبوع</div>' + consCards +
+      '<div class="aid-sec">توزيع الحالات على العيادات</div>' + tbl +
+      '<div class="aid-foot">المصدر: بيانات الشيت الحية.</div>';
+
+    var chip = wrap.querySelector('#mwk-chip');
+    if (chip) chip.addEventListener('click', function () {
+      var p = ov.querySelector('#mwk-pick');
+      p.classList.add('on'); mgrWeekPickInto(p);
+    });
+
+    ov.classList.add('on');
+    document.documentElement.style.overflow = 'hidden';
+  }
+
+  function mgrWeekOpen() {
+    var ov = mgrWeekOverlay();
+    ov.querySelector('#mwk-wrap').innerHTML = '<div class="aiur-state">بيحمّل من الشيت…</div>';
+    ov.classList.add('on');
+    pull(false).then(function () { mgrWeekRender(); }, function () {
+      ov.querySelector('#mwk-wrap').innerHTML = '<div class="aiur-state">مش قادر أجيب البيانات. اتأكد من النت.</div>';
     });
   }
 
