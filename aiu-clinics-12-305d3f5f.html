@@ -445,6 +445,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
 (function () {
@@ -908,10 +909,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     return html;
   }
 
+  function bareAr(t) { return String(t || '').replace(/[\u064B-\u0652\u0670\u0640]/g, ''); }
   function gotoMissing() {
     var all = [].slice.call(document.querySelectorAll('div,span,h1,h2,h3,h4,button'));
     for (var i = 0; i < all.length; i++) {
-      var t = (all[i].textContent || '').trim();
+      var t = bareAr((all[i].textContent || '').trim());
       if (t.indexOf('لسه ماسجلوش') >= 0 && t.length < 90) {
         var el = all[i];
         try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
@@ -1432,11 +1434,12 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var el = mgrRingEl();
     if (!sm6 || !sm6.parentElement) { if (el.parentElement) el.parentElement.removeChild(el); return; }
     var c = mgrRingCount();
-    var dash = (113.1 * c.pct / 100).toFixed(1);
+    var loaded = !!data;
+    var dash = loaded ? (113.1 * c.pct / 100).toFixed(1) : '0';
     var html = '<div class="rg"><svg viewBox="0 0 44 44" width="52" height="52">' +
       '<circle cx="22" cy="22" r="18" fill="none" stroke="#ece7e4" stroke-width="5"/>' +
       '<circle cx="22" cy="22" r="18" fill="none" stroke="#73a89a" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + dash + ' 113.1" transform="rotate(-90 22 22)"/>' +
-      '</svg><div class="rg-n">' + c.reg.length + '<span>/12</span></div></div>' +
+      '</svg><div class="rg-n">' + (loaded ? c.reg.length : '…') + '<span>' + (loaded ? '/12' : '') + '</span></div></div>' +
       '<div class="rg-t">عيادة سجلت النهاردة<br><span>اضغط تشوف مين سجل ومين لسه</span></div>';
     if (el.innerHTML !== html) el.innerHTML = html;
     if (sm6.previousElementSibling !== el) sm6.parentElement.insertBefore(el, sm6);
