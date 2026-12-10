@@ -444,6 +444,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
 (function () {
@@ -597,6 +598,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-k .v{font-size:18px;font-weight:700;color:#b3541e;margin-top:2px;font-variant-numeric:tabular-nums}'
     + '.aiur-foot{margin-top:18px;font-size:11px;color:#6b7a88;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'
     + '.aiur-state{padding:40px 0;text-align:center;color:#6f5b5a;font-size:14px}'
+    + '.aiur-card.hide{display:none!important}'
     + '.aiur-card.dk{position:sticky;top:0;left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:0 -16px;padding:10px 16px 10px;background:#fdfcfb;border:0;border-bottom:1px solid #e6e0d8;box-shadow:0 10px 16px -12px #2f5a5233;display:none;flex-direction:column;border-radius:0;z-index:72}'
     + '.aiur-card.dk.on{display:block}'
     + 'body.aiur-dock-page .ct-topbar,body.aiur-dock-page .ct-brand{position:sticky!important;background:#fdfcfb;z-index:70}'
@@ -1003,7 +1005,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       document.body.classList.add('aiur-mgr');
       placeWeekCtl(); placeRepBtn(); mgrWeekSync(); mgrRingRender(); repLabel();
     } else if (role === 'عميد') {
-      dockMgrBar(el);
+      /* العميد: شاشة الداشبورد بس — مفيش شريط عائم ولا أي مدخل تاني */
+      el.classList.add('hide');
+      var dx = document.getElementById('aiur-dean');
+      if (!dx || !dx.classList.contains('on')) deanOpen();
+      else { var dc = document.getElementById('aid-close'); if (dc) dc.style.display = 'none'; }
     }
     else {
       document.body.classList.remove('aiur-mgr');
@@ -1327,6 +1333,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       deanState.mode = 'week'; deanState.anchor = from; deanRender();
     });
 
+    var s2 = session();
+    var closeBtn = ov.querySelector('#aid-close');
+    if (closeBtn) closeBtn.style.display = (s2 && s2.role === 'عميد') ? 'none' : '';
     ov.classList.add('on');
     document.documentElement.style.overflow = 'hidden';
   }
