@@ -1271,24 +1271,20 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
   }
   function buildRange(fromStr, toStr) {
-    var byClinic = {}, byClinic2 = {}, order = [], seen = {}, tot = [0, 0, 0, 0, 0, 0], tot2 = [0, 0, 0, 0, 0];
+    var byClinic = {}, order = [], seen = {}, tot = [0, 0, 0, 0, 0, 0];
     var cons = CONS.map(function () { return 0; });
     var consDayOf = {};
     var days = {};
     function touch(c) {
       if (!seen[c]) { seen[c] = 1; order.push(c); }
       if (!byClinic[c]) byClinic[c] = [0, 0, 0, 0, 0, 0];
-      if (!byClinic2[c]) byClinic2[c] = [0, 0, 0, 0, 0];
     }
     (data && data.entries ? data.entries : []).forEach(function (e) {
       if (!e || !e.date || e.date < fromStr || e.date > toStr) return;
       var v = arr(e.values);
       touch(e.clinic);
-      var n = [num(v[0]), sum(v, 3, 14), num(v[1]), num(v[2]), sum(v, 14, 25), num(v[25])];
+      var n = [num(v[0]), num(v[3]), num(v[1]), num(v[2]), num(v[14]), num(v[25])];
       for (var i = 0; i < 6; i++) { byClinic[e.clinic][i] += n[i]; tot[i] += n[i]; }
-      /* نسخة التقرير: إجراء = عمود الإجراء وحده، انتهاء = عمود الانتهاء وحده (زي الشيت) */
-      var m2 = [num(v[0]), num(v[1]), num(v[3]), num(v[14]), num(v[25])];
-      for (i = 0; i < 5; i++) { byClinic2[e.clinic][i] += m2[i]; tot2[i] += m2[i]; }
       days[e.date] = 1;
     });
     var consBy = {}, consDay = '';
@@ -1310,9 +1306,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       });
     }
     var rows = order.sort(function (a, b) { return CLINICS.indexOf(a) - CLINICS.indexOf(b); }).map(function (c) {
-      return { name: LABEL[c] || c, key: c, n: byClinic[c], n2: byClinic2[c] };
+      return { name: LABEL[c] || c, key: c, n: byClinic[c] };
     });
-    return { rows: rows, tot: tot, tot2: tot2, cons: cons, consBy: consBy, consDay: consDay, missing: missing, days: Object.keys(days).length };
+    return { rows: rows, tot: tot, cons: cons, consBy: consBy, consDay: consDay, missing: missing, days: Object.keys(days).length };
   }
 
   function periodLabel(fromStr, toStr) {
@@ -1680,13 +1676,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     tx('الأسبوع ' + wk, 40, '700', '#ffffff', 'left', PAD, 74);
     tx(periodLabel(ws, we), 21, '400', '#c9ded8', 'left', PAD, 120);
     /* الأرقام الأربعة */
-    var F = ['جديد', 'متابعة', 'إجراء', 'انتهاء'], IX = [0, 1, 2, 3];
-    var gap = 16, bw = (CW - gap * 3) / 4, ft = r.tot2 || r.tot;
+    var F = ['جديد', 'متابعة', 'إجراء', 'انتهاء'], IX = [0, 2, 1, 4];
+    var gap = 16, bw = (CW - gap * 3) / 4;
     for (var k = 0; k < 4; k++) {
       var bx = PAD + k * (bw + gap);
       rr(bx, yFig, bw, 128, 18, '#ffffff', '#e7e0d8');
       tx(F[k], 20, '400', '#8a7a76', 'center', bx + bw / 2, yFig + 40);
-      tx(String(ft[IX[k]]), 44, '700', '#2f5a52', 'center', bx + bw / 2, yFig + 88);
+      tx(String(r.tot[IX[k]]), 44, '700', '#2f5a52', 'center', bx + bw / 2, yFig + 88);
     }
     /* عنوان الجدول */
     tx('توزيع الحالات على العيادات', 24, '700', '#4d3533', 'right', W - PAD, ySec1);
@@ -1695,8 +1691,10 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var cols = ['جديد', 'متابعة', 'إجراء', 'انتهاء', 'أشعة', 'الإجمالي'];
     var cw0 = Math.round(CW * 0.24), cwn = Math.round((CW - cw0) / 6);
     function colX(j) { return PAD + cw0 + j * cwn; }
+    var COLIX = [0, 2, 1, 4, 5];
     function rowVals(n) {
-      var o = n.slice(0, 5), t = 0, q;
+      var o = [], t = 0, q;
+      for (q = 0; q < COLIX.length; q++) o.push(n[COLIX[q]]);
       for (q = 0; q < o.length; q++) t += o[q];
       o.push(t); return o;
     }
@@ -1712,13 +1710,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     r.rows.forEach(function (row, ri) {
       rr(PAD, yy, CW, rowH, 0, ri % 2 ? '#fbf8f4' : '#ffffff');
       tx(row.name, 21, '700', '#4d3533', 'right', PAD + cw0 - 14, yy + rowH / 2);
-      var vv = rowVals(row.n2 || row.n);
+      var vv = rowVals(row.n);
       for (var j2 = 0; j2 < 6; j2++) tx(String(vv[j2]), j2 === 5 ? 21 : 21, j2 === 5 ? '700' : '400', j2 === 5 ? '#2f5a52' : '#4d3533', 'center', colX(j2) + cwn / 2, yy + rowH / 2);
       yy += rowH;
     });
     rr(PAD, yy, CW, rowH, 0, '#f2ede6');
     tx('الإجمالي', 21, '700', '#2f5a52', 'right', PAD + cw0 - 14, yy + rowH / 2);
-    var tv = rowVals(r.tot2 || r.tot);
+    var tv = rowVals(r.tot);
     for (var j3 = 0; j3 < 6; j3++) tx(String(tv[j3]), 21, '700', '#2f5a52', 'center', colX(j3) + cwn / 2, yy + rowH / 2);
     /* المستهلكات — جدول عيادة × نوع */
     tx('المستهلكات', 24, '700', '#4d3533', 'right', W - PAD, ySec2);
