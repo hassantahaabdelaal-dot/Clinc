@@ -620,10 +620,12 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-foot{margin-top:18px;font-size:11px;color:#6b7a88;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}'
     + '.aiur-state{padding:40px 0;text-align:center;color:#6f5b5a;font-size:14px}'
     + '.aiur-card.hide{display:none!important}'
-    + '.aiur-card.dk{position:sticky;top:0;left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:0 -16px;padding:10px 16px 10px;background:#fdfcfb;border:0;border-bottom:1px solid #e6e0d8;box-shadow:0 10px 16px -12px #2f5a5233;display:none;flex-direction:column;border-radius:0;z-index:72}'
+    + '.aiur-card.dk{position:sticky;top:env(safe-area-inset-top,0px);left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:6px -16px 10px;padding:4px 16px;background:#fdfcfb;border:0;border-bottom:1px solid #ece7e4;box-shadow:0 5px 13px -11px #2f5a5266;display:none;flex-direction:column;border-radius:0;z-index:72}'
     + '.aiur-card.dk.on{display:block}'
-    + 'body.aiur-dock-page .ct-topbar,body.aiur-dock-page .ct-brand{position:sticky!important;background:#fdfcfb;z-index:70}'
-    + 'body.aiur-dock-page .ct-topbar{box-shadow:0 -22px 0 0 #fdfcfb}'
+    + '.aiur-card.dk .aiur-dock{padding:2px 5px;border:0;background:transparent;box-shadow:none;border-radius:0}'
+    + '.aiur-card.dk .aiur-dock button{min-height:48px;gap:2px;justify-content:center}'
+    + '.aiur-card.dk .aiur-dock .c{width:32px;height:32px}'
+    + '.aiur-card.dk .aiur-dock .l{font-size:10px}'
     + '.aiur-card.dkin{position:sticky;top:var(--aiur-bar-top,0px);left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:0 -16px;padding:4px 16px 8px;background:#fdfcfb;border:0;border-bottom:1px solid #e6e0d8;box-shadow:0 10px 16px -12px #2f5a5233;border-radius:0;z-index:72;display:flex;flex-direction:row;align-items:center;gap:8px}'
     + '.aiur-card.dkin .div{display:none}'
     + '.aiur-card.dkin .go{padding:4px 0}'
@@ -633,7 +635,6 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-card.dkin .x{display:inline-flex;align-items:center;justify-content:center;margin:0 6px 0 0}'
     + '.aiur-card.dkin .go>.ic:last-child{display:none}'
     + '.aiur-strip.dkin{position:sticky;left:auto;right:auto;width:auto;margin:0 -16px;border:0;border-radius:0;box-shadow:none;background:#fdfcfb;padding:8px 16px 6px;z-index:71}'
-    + 'body.aiur-dock-page .ct-brand{z-index:71}'
     + '.aiur-dock{display:flex;gap:2px;justify-content:space-between;background:#f8f6f4;border:1px solid #ece7e4;border-radius:18px;padding:7px 5px 6px;box-shadow:0 3px 12px #2f5a5214}'
     + '.aiur-dock button{flex:1;min-width:0;background:none;border:0;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:1px 0;color:#6f5b5a}'
     + '.aiur-dock .c{width:40px;height:40px;border-radius:50%;background:#fff;border:1px solid #e9e3e0;display:flex;align-items:center;justify-content:center;transition:border-color .15s,background .15s}'
@@ -731,7 +732,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-conf .tick{width:24px;height:24px;border-radius:50%;background:#73a89a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none;animation:aiuPop .45s ease}'
     + '.aiur-conf .tx{font-size:13px;font-weight:700;color:#2f5a52}'
     + '@keyframes aiuPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}'
-    + 'body.aiur-mgr .ct-brand,body.aiur-dock-page .ct-brand{display:none!important}'
+    + 'body.aiur-mgr .ct-brand{display:none!important}'
     + '@media (max-width:520px){body.aiur-mgr .ui-caption{display:none!important}}'
     + 'body.aiur-mgr .aiur-ring{display:none!important}'
     + '.aiur-hol{display:inline-block;background:#fdf1ee;border:1px solid #f0d6cc;color:#b3541e;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700}'
@@ -812,57 +813,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     return h;
   }
 
-  function stickyTop(el, px, z, coverAbove) {
-    el.style.position = 'sticky';
-    el.style.top = px + 'px';
-    el.style.background = '#fdfcfb';
-    el.style.zIndex = String(z || 70);
-    /* غطاء فوق العنصر العلوي بس — أي عنصر تحته بيغطي اللي فوقه */
-    el.style.boxShadow = coverAbove ? '0 -24px 0 0 #fdfcfb' : 'none';
-  }
-
-  /* الهيدر (والعنوان) + الشريط كتلة واحدة ثابتة، والمحتوى بيبدأ بعدها */
-  function unpin(el) {
-    if (!el) return;
-    el.style.position = '';
-    el.style.top = '';
-    el.style.background = '';
-    el.style.boxShadow = '';
-    el.style.zIndex = '';
-  }
-
-  function stickBlock(barEl, extras, skipAppHeader) {
-    var top = document.querySelector('.ct-topbar');
-    var brand = document.querySelector('.ct-brand');
-    var head = document.querySelector('header.ui-header');
-    if (!brand || !brand.parentElement) return false;
-    var h = 0;
-    if (top) { stickyTop(top, 0, 70, true); h += Math.round(top.getBoundingClientRect().height); }
-    if (skipAppHeader) { unpin(brand); }
-    else { stickyTop(brand, h, 70, false); h += Math.round(brand.getBoundingClientRect().height); }
-    if (head) { stickyTop(head, h, 71, false); h += Math.round(head.getBoundingClientRect().height); }
-    var hHead = h;
-    (extras || []).forEach(function (x) {
-      if (!x || !x.classList || x.classList.contains('on') === false) return;
-      x.style.top = h + 'px';
-      h += Math.round(x.getBoundingClientRect().height);
-    });
-    var de = document.documentElement.style;
-    de.setProperty('--aiur-bar-top', h + 'px');
-    de.setProperty('--aiur-bar-top-sm', hHead + 'px');
-    if (barEl) {
-      if (barEl.classList.contains('dk')) barEl.style.top = h + 'px';
-      else barEl.style.top = '';
-    }
-    return true;
-  }
-
   function placeDock(el) {
     var brand = document.querySelector('.ct-brand');
     if (!brand || !brand.parentElement) return false;
-    document.body.classList.add('aiur-dock-page');
     if (brand.nextElementSibling !== el) brand.parentElement.insertBefore(el, brand.nextSibling);
-    return stickBlock(el, [], true);
+    return true;
   }
 
   function mgrQuick() {
