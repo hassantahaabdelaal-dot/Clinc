@@ -352,6 +352,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
 <script id="aiu-guard">
 /* aiu-guard v1 — pre-save guard: future date + all-zeros day.
    Shows the reason before anything is saved; the server enforces the same two rules. */
@@ -716,6 +718,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + 'body.aiur-mgr .ct-brand,body.aiur-dock-page .ct-brand{display:none!important}'
     + '@media (max-width:520px){body.aiur-mgr .ui-caption{display:none!important}}'
     + 'body.aiur-mgr .aiur-ring{display:none!important}'
+    + '.aiur-hol{display:inline-block;background:#fdf1ee;border:1px solid #f0d6cc;color:#b3541e;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700}'
+    + '.aiur-hol.in{display:inline;background:#fff3ee;border:0;padding:1px 7px;font-size:10.5px}'
+    + '.aiur-holb{margin:6px 0 0;background:#fdf1ee;border:1px solid #f0d6cc;color:#b3541e;border-radius:10px;padding:7px 10px;font-size:12.5px;font-weight:700}'
     + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
     + '#aiur-ov{position:static;display:block!important;overflow:visible}@page{size:A4;margin:10mm}}';
 
@@ -1083,17 +1088,41 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       '<input type="date" id="aiur-date">' +
       '<span class="sp"></span>' +
       '<button class="aiur-btn" id="aiur-charts" title="الرسوم البيانية">الرسوم</button>' +
+      '<button class="aiur-btn" id="aiur-hol" title="أجازة لل يوم كله" style="display:none">أجازة</button>' +
       '<button class="aiur-btn" id="aiur-print" title="طباعة أو حفظ PDF">PDF</button>' +
       '<button class="aiur-btn p" id="aiur-close">إغلاق</button>' +
       '</div><div class="aiur-sheet" id="aiur-sheet"><div class="aiur-state">بيحمّل…</div></div>';
     document.body.appendChild(ov);
     ov.querySelector('#aiur-close').addEventListener('click', close);
     ov.querySelector('#aiur-print').addEventListener('click', function () { window.print(); });
+    ov.querySelector('#aiur-hol').addEventListener('click', function () {
+      var d = ov.querySelector('#aiur-date').value || iso(new Date());
+      var cur = holidayFor(d);
+      if (cur) {
+        if (!confirm('إلغاء أجازة ' + prettyDate(d) + '؟')) return;
+        holidaySet(d, '', true).then(function () { pull(true).then(function () { sync(); paint(d); holBtn(); }); }, function () { alert('مش قادر ألغي الأجازة. جرّب تاني.'); });
+      } else {
+        if (!confirm('أجازة — مطر ليوم ' + prettyDate(d) + ' لكل العيادات؟')) return;
+        holidaySet(d, 'مطر', false).then(function () { pull(true).then(function () { sync(); paint(d); holBtn(); }); }, function () { alert('مش قادر أسجل الأجازة. جرّب تاني.'); });
+      }
+    });
     ov.querySelector('#aiur-charts').addEventListener('click', gotoCharts);
     ov.querySelector('#aiur-date').addEventListener('change', function (e) {
-      var v = e.target.value; if (v) render(v);
+      var v = e.target.value; if (v) { render(v); holBtn(); }
     });
     return ov;
+  }
+
+  function holBtn() {
+    var b = document.getElementById('aiur-hol');
+    if (!b) return;
+    var s = session();
+    if (!s || s.role !== 'مدير') { b.style.display = 'none'; return; }
+    var d = document.getElementById('aiur-date');
+    var dd = (d && d.value) || iso(new Date());
+    var cur = holidayFor(dd);
+    b.style.display = '';
+    b.textContent = cur ? 'إلغاء الأجازة' : 'أجازة';
   }
 
   function open(dateStr) {
@@ -1102,6 +1131,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     ov.querySelector('#aiur-date').value = d;
     ov.classList.add('on');
     document.documentElement.style.overflow = 'hidden';
+    holBtn();
     render(d);
   }
   function close() {
@@ -1161,8 +1191,10 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       return;
     }
 
+    var holDay = holidayFor(dateStr);
     var head = top +
       '<div class="aiur-h1">تقرير ' + prettyDate(dateStr) + '</div>' +
+      (holDay ? '<div class="aiur-holb">أجازة — ' + (holDay.reason || 'مطر') + ' · اليوم ده محسوب أجازة لكل العيادات</div>' : '') +
       '<div class="aiur-sub">اليوم ' + ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع'][b.week.dayIdx - 1] +
       ' من الأسبوع ' + b.week.week + ' · ' + denom + ' عيادة</div>' +
       '<div class="aiur-rule"></div>' +
@@ -1172,7 +1204,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
     var tbl = '<div class="aiur-sec">توزيع حالات ' + DAYS[parseDate(dateStr).getDay()] + ' على العيادات <span>· كل حالة تحت نوعها مرة واحدة</span></div>' +
       '<table class="aiur-tbl"><thead><tr><th>العيادة</th><th>جديد</th><th>إجراء</th><th>متابعة</th><th>توزيع</th><th>انتهاء</th><th>أشعة</th></tr></thead><tbody>';
-    if (!n) tbl += '<tr><td colspan="7" style="text-align:center;color:#7a6a67">مفيش عيادة سجلت اليوم ده لسه.</td></tr>';
+    if (!n) tbl += '<tr><td colspan="7" style="text-align:center;color:#7a6a67">' +
+      (holDay ? 'أجازة — ' + (holDay.reason || 'مطر') : 'مفيش عيادة سجلت اليوم ده لسه.') + '</td></tr>';
     b.rows.forEach(function (r) {
       tbl += '<tr><td>' + r.name + '</td>' + r.n.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>';
     });
@@ -1918,6 +1951,27 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     return el;
   }
 
+  /* ===== أيام الأجازة (مطر مثلاً) ===== */
+  function holidays() { return (data && data.holidays) || []; }
+  function holidayFor(d) {
+    var a = holidays();
+    for (var i = 0; i < a.length; i++) if (a[i] && a[i].date === d) return a[i];
+    return null;
+  }
+  function holidayApply(r) { if (data && r && r.holidays) data.holidays = r.holidays; }
+  function holidaySet(d, reason, clear) {
+    var s = session();
+    if (!s) return Promise.reject(new Error('no session'));
+    var pl = clear ? { action: 'holidayClear', token: s.token, date: d }
+                   : { action: 'holidaySet', token: s.token, date: d, reason: reason || 'مطر' };
+    return api(pl).then(function (r) { holidayApply(r); return r; });
+  }
+  function holBadge(d, inline) {
+    var h = holidayFor(d);
+    if (!h) return '';
+    return '<span class="aiur-hol' + (inline ? ' in' : '') + '">أجازة — ' + (h.reason || 'مطر') + '</span>';
+  }
+
   function mgrStripRender() {
     var el = mgrStrip();
     el.classList.add('on');
@@ -1937,13 +1991,15 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var who = b.rows.map(function (r) { return r.name; }).join(' · ');
     var miss = missing.map(function (c) { return LABEL[c] || c; }).join(' · ');
     var req = (mgrReqCount === null ? '—' : mgrReqCount);
+    var holToday = !!holidayFor(today);
     el.classList.add('on');
     el.innerHTML =
       '<div class="r1"><span class="pct">' + pct + '%</span><span class="bar"><i style="width:' + pct + '%"></i></span>' +
       '<span>' + b.rows.length + ' من ' + CLINICS.length + ' عيادة</span>' +
       '<span class="k">جديد ' + b.tot[0] + ' · إجراء ' + b.tot[1] + ' · متابعة ' + b.tot[2] + ' · انتهاء ' + b.tot[4] + '</span></div>' +
-      '<div class="r2">سجلوا: ' + (who || 'لسه مفيش') + '<br>' +
-      (missing.length ? 'ما سجلوش: <span class="warn">' + miss + '</span><br>' : '') +
+      '<div class="r2">' + (holToday ? holBadge(today, true) + ' كل العيادات<br>' : '') +
+      'سجلوا: ' + (who || 'لسه مفيش') + '<br>' +
+      (!holToday && missing.length ? 'ما سجلوش: <span class="warn">' + miss + '</span><br>' : '') +
       'طلبات تعديل معلقة: <span class="k">' + req + '</span></div>';
   }
 
