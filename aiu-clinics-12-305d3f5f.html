@@ -346,6 +346,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
 <script id="aiu-guard">
 /* aiu-guard v1 — pre-save guard: future date + all-zeros day.
    Shows the reason before anything is saved; the server enforces the same two rules. */
@@ -707,6 +709,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-conf .tick{width:24px;height:24px;border-radius:50%;background:#73a89a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none;animation:aiuPop .45s ease}'
     + '.aiur-conf .tx{font-size:13px;font-weight:700;color:#2f5a52}'
     + '@keyframes aiuPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}'
+    + 'body.aiur-mgr .ct-brand{display:none!important}'
     + '@media (max-width:520px){body.aiur-mgr .ui-caption{display:none!important}}'
     + 'body.aiur-mgr .aiur-ring{display:none!important}'
     + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
@@ -808,11 +811,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var head = document.querySelector('header.ui-header');
     if (!brand || !brand.parentElement) return false;
     var h = 0;
-    if (skipAppHeader) { unpin(top); unpin(brand); }
-    else {
-      if (top) { stickyTop(top, 0, 70); h += Math.round(top.getBoundingClientRect().height); }
-      stickyTop(brand, h, 70); h += Math.round(brand.getBoundingClientRect().height);
-    }
+    if (top) { stickyTop(top, 0, 70); h += Math.round(top.getBoundingClientRect().height); }
+    if (skipAppHeader) { unpin(brand); }
+    else { stickyTop(brand, h, 70); h += Math.round(brand.getBoundingClientRect().height); }
     if (head) { stickyTop(head, h, 71); h += Math.round(head.getBoundingClientRect().height); }
     var hHead = h;
     (extras || []).forEach(function (x) {
