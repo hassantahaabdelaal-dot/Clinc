@@ -642,6 +642,18 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-dock button.on .l{color:#b3541e}'
     + '.aiur-strip{position:fixed;left:10px;right:10px;z-index:58;background:#fff;border:1px solid #4d35331f;border-radius:14px;padding:8px 10px;box-shadow:0 4px 14px #2f5a5218;display:none;font-size:11.5px;color:#4d3533}'
     + '.aiur-strip.on{display:block}'
+    + 'header.aiur-manager-title{position:absolute!important;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);margin:0!important;padding:0!important}'
+    + '#aiur-manager-quick{position:relative;margin:6px 0 10px;color:#2f5a52}'
+    + '#aiur-manager-quick summary{list-style:none;cursor:pointer;display:inline-flex;gap:7px;align-items:center;padding:5px 9px 5px 11px;border:1px solid #e3e9e5;border-radius:12px;background:#fdfcfb;color:#2f5a52;font:inherit;font-size:12px;min-height:44px}'
+    + '#aiur-manager-quick summary::-webkit-details-marker{display:none}'
+    + '#aiur-manager-quick summary span:first-child{display:inline-flex;align-items:center}'
+    + '#aiur-manager-quick summary:focus-visible{outline:2px solid #2f5a52;outline-offset:2px}'
+    + '#aiur-manager-quick .mq-panel{margin-top:8px;border:1px solid #e3e9e5;border-radius:12px;background:#fdfcfb;padding:8px 10px}'
+    + '#aiur-manager-quick .mq-date{color:#6f5b5a;font-size:12px;margin-bottom:4px}'
+    + '#aiur-manager-quick .aiur-strip{position:static;border:0;border-radius:0;box-shadow:none;background:transparent;padding:3px 0 8px}'
+    + '#aiur-manager-quick .aiur-card.dkin{position:static;margin:0;padding:7px 0 0;border:0;border-top:1px solid #e3e9e5;box-shadow:none;background:transparent;flex-wrap:wrap}'
+    + '#aiur-manager-quick .go .t span{display:none}'
+
     + '.aiur-strip .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}'
     + '.aiur-strip .pct{font-weight:700;color:#2f5a52;font-size:13px}'
     + '.aiur-strip .bar{flex:1;min-width:70px;height:6px;border-radius:4px;background:#eef1f0;overflow:hidden}'
@@ -853,23 +865,36 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     return stickBlock(el, [], true);
   }
 
-  /* المدير والعميد: الشريط العائم يتحوّل لكتلة ثابتة تحت الهيدر بدل ما يغطي المحتوى */
+  function mgrQuick() {
+    var el = document.getElementById('aiur-manager-quick');
+    if (el) return el;
+    el = document.createElement('details');
+    el.id = 'aiur-manager-quick';
+    el.innerHTML = '<summary aria-label="متابعة اليوم" title="متابعة اليوم"><span aria-hidden="true">' +
+      tooth(22, '#2f5a52', 1.7) + '</span><span class="mq-label">متابعة اليوم</span></summary>' +
+      '<div class="mq-panel"><div class="mq-date"></div></div>';
+    return el;
+  }
+
   function dockMgrBar(el) {
-    var brand = document.querySelector('.ct-brand');
-    if (!brand || !brand.parentElement || !el) return false;
     var head = document.querySelector('header.ui-header');
-    var strip = document.getElementById('aiur-strip');
-    var anchor = head || brand;
-    var parent = anchor.parentElement;
+    var title = head && head.querySelector('h1,h2,.ui-head-title');
+    var quick = mgrQuick();
+    if (!title || title.textContent.trim() !== 'لوحة المدير') {
+      if (head) head.classList.remove('aiur-manager-title');
+      if (quick.parentElement) quick.remove();
+      return false;
+    }
+    head.classList.add('aiur-manager-title');
+    var strip = mgrStrip();
+    var box = quick.querySelector('.mq-panel');
+    var date = 'النهاردة ' + prettyDate(iso(new Date()));
+    var dateLabel = quick.querySelector('.mq-date');
+    if (dateLabel.textContent !== date) dateLabel.textContent = date;
+    if (strip.parentElement !== box) box.appendChild(strip);
     el.classList.add('dkin');
-    if (strip) strip.classList.add('dkin');
-    if (strip && strip.parentElement !== parent) parent.insertBefore(strip, anchor.nextSibling);
-    else if (strip && strip.previousElementSibling !== anchor) parent.insertBefore(strip, anchor.nextSibling);
-    var last = (strip && strip.classList.contains('on')) ? strip : anchor;
-    if (el.previousElementSibling !== last) parent.insertBefore(el, last.nextSibling);
-    /* المدير: كتلة واحدة ثابتة = العنوان + الشريط + ملخص اليوم، والهيدر يمشي مع الصفحة */
-    if (strip) strip.style.boxShadow = '0 10px 16px -14px #2f5a5233';
-    stickBlock(el, [strip], true);
+    if (el.parentElement !== box) box.appendChild(el);
+    if (head.nextElementSibling !== quick) head.parentElement.insertBefore(quick, head.nextSibling);
     return true;
   }
 
@@ -943,7 +968,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       title = 'تقرير الشهر';
       sub = MONTHS[t.getMonth()] + ' ' + t.getFullYear() + ' — اضغط للفتح';
     } else {
-      title = 'ملخص اليوم';
+      title = 'التقرير الكامل';
       sub = 'التقرير الكامل — اضغط للفتح';
     }
     var html = '<div class="row1"><button type="button" class="go">' + toothIc +
@@ -1012,6 +1037,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     });
     var x = el.querySelector('.x');
     if (x) x.addEventListener('click', function () {
+      if (role === 'مدير') {
+        var quick = document.getElementById('aiur-manager-quick');
+        if (quick) { quick.open = false; quick.querySelector('summary').focus(); }
+        return;
+      }
       try { sessionStorage.setItem('aiur-hide', '1'); } catch (e) { }
       el.classList.remove('on');
     });
@@ -1025,7 +1055,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var s = session();
     var role = s && s.role;
     var show = !!s && !!s.token && (role === 'مدير' || role === 'عميد' || role === 'مشرف' || !!document.querySelector('.sm6'));
-    if (hidden()) show = false;
+    if (hidden() && role !== 'مدير') show = false;
     var el = card();
     var sig = String(role) + '|' + (show ? '1' : '0') + '|' + (role === 'مدير' ? missingCount(iso(new Date())) : '');
     if (sig !== lastSig) {
@@ -1044,11 +1074,14 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     if (show && role === 'مشرف') placeDock(el);
     if (show) el.classList.add('on'); else el.classList.remove('on');
     var strip = document.getElementById('aiur-strip');
-    if (role === 'مدير' && show) {
+    if (role === 'مدير' && show && dockMgrBar(el)) {
       mgrStripRender();
       if (mgrReqCount === null) mgrReqs().then(function (n) { if (n !== null) { mgrReqCount = n; mgrStripRender(); } });
-      dockMgrBar(el);
-    } else if (strip) { strip.classList.remove('on'); }
+    } else {
+      if (strip) strip.classList.remove('on');
+      if (role === 'مدير') el.classList.remove('on');
+      else { var q = document.getElementById('aiur-manager-quick'); if (q) q.remove(); var mh = document.querySelector('header.aiur-manager-title'); if (mh) mh.classList.remove('aiur-manager-title'); }
+    }
     if (role === 'مدير') {
       document.body.classList.add('aiur-mgr');
       placeWeekCtl(); placeRepBtn(); mgrWeekSync(); repLabel();
@@ -2031,7 +2064,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var req = (mgrReqCount === null ? '—' : mgrReqCount);
     var holToday = !!holidayFor(today);
     el.classList.add('on');
-    el.innerHTML =
+    var html =
       '<div class="r1"><span class="pct">' + pct + '%</span><span class="bar"><i style="width:' + pct + '%"></i></span>' +
       '<span>' + b.rows.length + ' من ' + CLINICS.length + ' عيادة</span>' +
       '<span class="k">جديد ' + b.tot[0] + ' · إجراء ' + b.tot[1] + ' · متابعة ' + b.tot[2] + ' · انتهاء ' + b.tot[4] + '</span></div>' +
@@ -2039,6 +2072,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       'سجلوا: ' + (who || 'لسه مفيش') + '<br>' +
       (!holToday && missing.length ? 'ما سجلوش: <span class="warn">' + miss + '</span><br>' : '') +
       'طلبات تعديل معلقة: <span class="k">' + req + '</span></div>';
+    if (el._mgrHtml !== html) { el._mgrHtml = html; el.innerHTML = html; }
   }
 
   function boot() {
