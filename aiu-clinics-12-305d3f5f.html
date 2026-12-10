@@ -330,6 +330,22 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <script id="aiu-guard">
 /* aiu-guard v1 — pre-save guard: future date + all-zeros day.
    Shows the reason before anything is saved; the server enforces the same two rules. */
@@ -437,18 +453,6 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 })();
 
 </script>
-
-
-
-
-
-
-
-
-
-
-
-
 
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
@@ -614,7 +618,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-card.dkin .go2{flex:none;width:auto;margin:0;padding:6px 9px;border:1px solid #f0d6cc;border-radius:10px;background:#fdf1ee;gap:5px}'
     + '.aiur-card.dkin .go2 .lbl{font-size:11.5px;white-space:nowrap}'
     + '.aiur-card.dkin .go2 .arw{display:none}'
-    + '.aiur-card.dkin .x{display:none}'
+    + '.aiur-card.dkin .x{display:inline-flex;align-items:center;justify-content:center;margin:0 6px 0 0}'
     + '.aiur-card.dkin .go>.ic:last-child{display:none}'
     + '.aiur-strip.dkin{position:sticky;left:auto;right:auto;width:auto;margin:0 -16px;border:0;border-radius:0;box-shadow:none;background:#fdfcfb;padding:8px 16px 6px;z-index:71}'
     + 'body.aiur-dock-page .ct-brand{z-index:71}'
@@ -703,7 +707,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-conf .tick{width:24px;height:24px;border-radius:50%;background:#73a89a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none;animation:aiuPop .45s ease}'
     + '.aiur-conf .tx{font-size:13px;font-weight:700;color:#2f5a52}'
     + '@keyframes aiuPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}'
-    + '@media (max-width:520px){.aiur-card.dkin{top:var(--aiur-bar-top-sm,0px)}.aiur-strip.dkin{position:static!important;box-shadow:none!important}}'
+    + '@media (max-width:520px){body.aiur-mgr .ui-caption{display:none!important}}'
+    + 'body.aiur-mgr .aiur-ring{display:none!important}'
     + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
     + '#aiur-ov{position:static;display:block!important;overflow:visible}@page{size:A4;margin:10mm}}';
 
@@ -788,14 +793,26 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
   }
 
   /* الهيدر (والعنوان) + الشريط كتلة واحدة ثابتة، والمحتوى بيبدأ بعدها */
-  function stickBlock(barEl, extras) {
+  function unpin(el) {
+    if (!el) return;
+    el.style.position = '';
+    el.style.top = '';
+    el.style.background = '';
+    el.style.boxShadow = '';
+    el.style.zIndex = '';
+  }
+
+  function stickBlock(barEl, extras, skipAppHeader) {
     var top = document.querySelector('.ct-topbar');
     var brand = document.querySelector('.ct-brand');
     var head = document.querySelector('header.ui-header');
     if (!brand || !brand.parentElement) return false;
     var h = 0;
-    if (top) { stickyTop(top, 0, 70); h += Math.round(top.getBoundingClientRect().height); }
-    stickyTop(brand, h, 70); h += Math.round(brand.getBoundingClientRect().height);
+    if (skipAppHeader) { unpin(top); unpin(brand); }
+    else {
+      if (top) { stickyTop(top, 0, 70); h += Math.round(top.getBoundingClientRect().height); }
+      stickyTop(brand, h, 70); h += Math.round(brand.getBoundingClientRect().height);
+    }
     if (head) { stickyTop(head, h, 71); h += Math.round(head.getBoundingClientRect().height); }
     var hHead = h;
     (extras || []).forEach(function (x) {
@@ -835,9 +852,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     else if (strip && strip.previousElementSibling !== anchor) parent.insertBefore(strip, anchor.nextSibling);
     var last = (strip && strip.classList.contains('on')) ? strip : anchor;
     if (el.previousElementSibling !== last) parent.insertBefore(el, last.nextSibling);
-    /* على الموبايل: الهيدر والعنوان والشريط بس هما اللي يثبتوا، وشريط الحالة يمشي مع المحتوى */
-    if (strip) strip.style.boxShadow = 'none';
-    stickBlock(el, [strip]);
+    /* المدير: كتلة واحدة ثابتة = العنوان + الشريط + ملخص اليوم، والهيدر يمشي مع الصفحة */
+    if (strip) strip.style.boxShadow = '0 10px 16px -14px #2f5a5233';
+    stickBlock(el, [strip], true);
     return true;
   }
 
@@ -1019,7 +1036,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     } else if (strip) { strip.classList.remove('on'); }
     if (role === 'مدير') {
       document.body.classList.add('aiur-mgr');
-      placeWeekCtl(); placeRepBtn(); mgrWeekSync(); mgrRingRender(); repLabel();
+      placeWeekCtl(); placeRepBtn(); mgrWeekSync(); repLabel();
+      var rgo = document.getElementById('aiur-ring');
+      if (rgo && rgo.parentElement) rgo.parentElement.removeChild(rgo);
     } else if (role === 'عميد') {
       /* العميد: شاشة الداشبورد بس — مفيش شريط عائم ولا أي مدخل تاني */
       el.classList.add('hide');
