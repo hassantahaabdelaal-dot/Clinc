@@ -1639,12 +1639,14 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
   function repDraw() {
     var ws = mgrWeekSel(), we = addDays(ws, 6), wk = weekInfo(ws).week;
     var r = buildRange(ws, we);
+    /* جدول الحالات: العيادات اللي سجلت حالات بس. عيادة التشخيص بتفضل في جدول المستهلكات. */
+    var caseRows = r.rows.filter(function (row) { var s = 0, q; for (q = 0; q < 6; q++) s += row.n[q]; return s > 0; });
     var W = 1080, PAD = 44, CW = W - PAD * 2;
-    var headH = 52, rowH = 54, nRows = Math.max(r.rows.length, 1);
+    var headH = 52, rowH = 54, nRows = Math.max(caseRows.length, 1);
     var cHead = 46, cRow = 42;
     var yFig = 226, ySec1 = yFig + 128 + 46, yTbl = ySec1 + 44;
     var ySec2 = yTbl + headH + (nRows + 1) * rowH + 46, yCons = ySec2 + 42;
-    var consH = cHead + (nRows + 1) * cRow;
+    var consH = cHead + (Math.max(r.rows.length, 1) + 1) * cRow;
     var yNote = yCons + consH + 30, yFoot = yNote + 40, H = yFoot + 76;
     var cv = document.createElement('canvas'), sc = 2;
     cv.width = W * sc; cv.height = H * sc;
@@ -1686,7 +1688,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     }
     /* عنوان الجدول */
     tx('توزيع الحالات على العيادات', 24, '700', '#4d3533', 'right', W - PAD, ySec1);
-    tx(repCount(r.rows.length, 'عيادة واحدة سجّلت', 'عيادتين سجّلوا', 'عيادات سجّلت', 'عيادة سجّلت') + ' · ' + repCount(r.days, 'يوم واحد فيه تسجيل', 'يومين فيه تسجيل', 'أيام فيها تسجيل', 'يوم فيه تسجيل'), 18, '400', '#8a7a76', 'left', PAD, ySec1);
+    tx(repCount(caseRows.length, 'عيادة واحدة سجّلت', 'عيادتين سجّلوا', 'عيادات سجّلت', 'عيادة سجّلت') + ' · ' + repCount(r.days, 'يوم واحد فيه تسجيل', 'يومين فيه تسجيل', 'أيام فيها تسجيل', 'يوم فيه تسجيل'), 18, '400', '#8a7a76', 'left', PAD, ySec1);
     /* جدول الحالات: جديد · متابعة · إجراء · انتهاء · أشعة · الإجمالي */
     var cols = ['جديد', 'متابعة', 'إجراء', 'انتهاء', 'أشعة', 'الإجمالي'];
     var cw0 = Math.round(CW * 0.24), cwn = Math.round((CW - cw0) / 6);
@@ -1702,12 +1704,12 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     tx('العيادة', 20, '700', '#2f5a52', 'right', PAD + cw0 - 14, yTbl + headH / 2);
     for (var j = 0; j < 6; j++) tx(cols[j], 19, '700', '#2f5a52', 'center', colX(j) + cwn / 2, yTbl + headH / 2);
     var yy = yTbl + headH;
-    if (!r.rows.length) {
+    if (!caseRows.length) {
       rr(PAD, yy, CW, rowH, 0, '#ffffff');
       tx('مفيش تسجيل في الأسبوع ده.', 20, '400', '#8a7a76', 'center', PAD + CW / 2, yy + rowH / 2);
       yy += rowH;
     }
-    r.rows.forEach(function (row, ri) {
+    caseRows.forEach(function (row, ri) {
       rr(PAD, yy, CW, rowH, 0, ri % 2 ? '#fbf8f4' : '#ffffff');
       tx(row.name, 21, '700', '#4d3533', 'right', PAD + cw0 - 14, yy + rowH / 2);
       var vv = rowVals(row.n);
