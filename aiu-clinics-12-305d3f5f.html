@@ -350,6 +350,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
 <script id="aiu-guard">
 /* aiu-guard v1 — pre-save guard: future date + all-zeros day.
    Shows the reason before anything is saved; the server enforces the same two rules. */
@@ -789,12 +791,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     return h;
   }
 
-  function stickyTop(el, px, z) {
+  function stickyTop(el, px, z, coverAbove) {
     el.style.position = 'sticky';
     el.style.top = px + 'px';
     el.style.background = '#fdfcfb';
     el.style.zIndex = String(z || 70);
-    el.style.boxShadow = '0 -24px 0 0 #fdfcfb';
+    /* غطاء فوق العنصر العلوي بس — أي عنصر تحته بيغطي اللي فوقه */
+    el.style.boxShadow = coverAbove ? '0 -24px 0 0 #fdfcfb' : 'none';
   }
 
   /* الهيدر (والعنوان) + الشريط كتلة واحدة ثابتة، والمحتوى بيبدأ بعدها */
@@ -813,10 +816,10 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     var head = document.querySelector('header.ui-header');
     if (!brand || !brand.parentElement) return false;
     var h = 0;
-    if (top) { stickyTop(top, 0, 70); h += Math.round(top.getBoundingClientRect().height); }
+    if (top) { stickyTop(top, 0, 70, true); h += Math.round(top.getBoundingClientRect().height); }
     if (skipAppHeader) { unpin(brand); }
-    else { stickyTop(brand, h, 70); h += Math.round(brand.getBoundingClientRect().height); }
-    if (head) { stickyTop(head, h, 71); h += Math.round(head.getBoundingClientRect().height); }
+    else { stickyTop(brand, h, 70, false); h += Math.round(brand.getBoundingClientRect().height); }
+    if (head) { stickyTop(head, h, 71, false); h += Math.round(head.getBoundingClientRect().height); }
     var hHead = h;
     (extras || []).forEach(function (x) {
       if (!x || !x.classList || x.classList.contains('on') === false) return;
