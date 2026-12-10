@@ -354,6 +354,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
 <script id="aiu-guard">
 /* aiu-guard v1 — pre-save guard: future date + all-zeros day.
    Shows the reason before anything is saved; the server enforces the same two rules. */
@@ -1100,10 +1102,10 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
       var cur = holidayFor(d);
       if (cur) {
         if (!confirm('إلغاء أجازة ' + prettyDate(d) + '؟')) return;
-        holidaySet(d, '', true).then(function () { pull(true).then(function () { sync(); paint(d); holBtn(); }); }, function () { alert('مش قادر ألغي الأجازة. جرّب تاني.'); });
+        holidaySet(d, '', true).then(function (r) { holidayApply(r); sync(); paint(d); holBtn(); }, function () { alert('مش قادر ألغي الأجازة. جرّب تاني.'); });
       } else {
         if (!confirm('أجازة — مطر ليوم ' + prettyDate(d) + ' لكل العيادات؟')) return;
-        holidaySet(d, 'مطر', false).then(function () { pull(true).then(function () { sync(); paint(d); holBtn(); }); }, function () { alert('مش قادر أسجل الأجازة. جرّب تاني.'); });
+        holidaySet(d, 'مطر', false).then(function (r) { holidayApply(r); sync(); paint(d); holBtn(); }, function () { alert('مش قادر أسجل الأجازة. جرّب تاني.'); });
       }
     });
     ov.querySelector('#aiur-charts').addEventListener('click', gotoCharts);
