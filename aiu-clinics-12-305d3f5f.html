@@ -446,6 +446,10 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
 
 
 
+
+
+
+
 <script id="aiu-summary">
 /* aiu-summary v1 — in-app daily summary page (dean + manager) */
 (function () {
@@ -604,7 +608,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-card.dk.on{display:block}'
     + 'body.aiur-dock-page .ct-topbar,body.aiur-dock-page .ct-brand{position:sticky!important;background:#fdfcfb;z-index:70}'
     + 'body.aiur-dock-page .ct-topbar{box-shadow:0 -22px 0 0 #fdfcfb}'
-    + '.aiur-card.dkin{position:sticky;left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:0 -16px;padding:4px 16px 8px;background:#fdfcfb;border:0;border-bottom:1px solid #e6e0d8;box-shadow:0 10px 16px -12px #2f5a5233;border-radius:0;z-index:72;display:flex;flex-direction:row;align-items:center;gap:8px}'
+    + '.aiur-card.dkin{position:sticky;top:var(--aiur-bar-top,0px);left:auto;right:auto;bottom:auto;width:auto;max-width:none;margin:0 -16px;padding:4px 16px 8px;background:#fdfcfb;border:0;border-bottom:1px solid #e6e0d8;box-shadow:0 10px 16px -12px #2f5a5233;border-radius:0;z-index:72;display:flex;flex-direction:row;align-items:center;gap:8px}'
     + '.aiur-card.dkin .div{display:none}'
     + '.aiur-card.dkin .go{padding:4px 0}'
     + '.aiur-card.dkin .go2{flex:none;width:auto;margin:0;padding:6px 9px;border:1px solid #f0d6cc;border-radius:10px;background:#fdf1ee;gap:5px}'
@@ -699,6 +703,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     + '.aiur-conf .tick{width:24px;height:24px;border-radius:50%;background:#73a89a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex:none;animation:aiuPop .45s ease}'
     + '.aiur-conf .tx{font-size:13px;font-weight:700;color:#2f5a52}'
     + '@keyframes aiuPop{0%{transform:scale(.5);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}'
+    + '@media (max-width:520px){.aiur-card.dkin{top:var(--aiur-bar-top-sm,0px)}.aiur-strip.dkin{position:static!important;box-shadow:none!important}}'
     + '@media print{.aiur-bar{display:none!important}.aiur-card{display:none!important}body>*:not(#aiur-ov){display:none!important}'
     + '#aiur-ov{position:static;display:block!important;overflow:visible}@page{size:A4;margin:10mm}}';
 
@@ -792,12 +797,19 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     if (top) { stickyTop(top, 0, 70); h += Math.round(top.getBoundingClientRect().height); }
     stickyTop(brand, h, 70); h += Math.round(brand.getBoundingClientRect().height);
     if (head) { stickyTop(head, h, 71); h += Math.round(head.getBoundingClientRect().height); }
+    var hHead = h;
     (extras || []).forEach(function (x) {
       if (!x || !x.classList || x.classList.contains('on') === false) return;
       x.style.top = h + 'px';
       h += Math.round(x.getBoundingClientRect().height);
     });
-    if (barEl) barEl.style.top = h + 'px';
+    var de = document.documentElement.style;
+    de.setProperty('--aiur-bar-top', h + 'px');
+    de.setProperty('--aiur-bar-top-sm', hHead + 'px');
+    if (barEl) {
+      if (barEl.classList.contains('dk')) barEl.style.top = h + 'px';
+      else barEl.style.top = '';
+    }
     return true;
   }
 
@@ -823,6 +835,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(kill,2400);})
     else if (strip && strip.previousElementSibling !== anchor) parent.insertBefore(strip, anchor.nextSibling);
     var last = (strip && strip.classList.contains('on')) ? strip : anchor;
     if (el.previousElementSibling !== last) parent.insertBefore(el, last.nextSibling);
+    /* على الموبايل: الهيدر والعنوان والشريط بس هما اللي يثبتوا، وشريط الحالة يمشي مع المحتوى */
+    if (strip) strip.style.boxShadow = 'none';
     stickBlock(el, [strip]);
     return true;
   }
